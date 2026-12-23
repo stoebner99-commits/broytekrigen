@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="nb"><head><meta charset="utf-8"><title>Brøytekrigen: kontroller</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#4a1024"><meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@800;900&family=Titan+One&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{font:800 17px/1.4 Nunito,system-ui,sans-serif;color:#fff8ec;background:var(--pc,#4a1024);display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit;border:0;border-radius:14px}
+button{background:#fff3;min-height:48px;padding:0 18px;touch-action:manipulation}
+h1,h2,.go,#msg{font-family:"Titan One","Arial Black",sans-serif;font-weight:400}
+.go{background:#b8202e;box-shadow:0 5px 0 #6e0f1a;font-size:24px;min-height:62px}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#0003}header b{flex:1;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+form{margin:auto;width:min(420px,100% - 32px);display:grid;gap:14px;text-align:center}h1{font-size:40px;line-height:1.05}
+input{min-height:58px;background:#fff;color:#221018;font-size:20px;text-align:center;width:100%;user-select:text;-webkit-user-select:text}
+#code{text-transform:uppercase;letter-spacing:.3em}
+#msg{font-size:clamp(20px,6vw,32px);line-height:1.15;text-align:center;padding:12px 14px;min-height:60px}
+#keys{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px}
+#keys button{border-radius:26px;touch-action:none;display:grid;place-items:center;min-height:0}#keys button.on{background:#fff8}
+#keys svg{width:min(45%,150px);max-height:80%;fill:#fff}
+#go,#swap{margin:0 14px 14px}
+button:focus-visible,input:focus-visible{outline:3px solid #ffd45e;outline-offset:2px}
+</style></head><body>
+<header><b id="name">Brøytekrigen</b><button id="quit" type="button" hidden>Avslutt</button></header>
+<form id="form"><h1>Bli med</h1><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="Kode" aria-label="Kode fra storskjermen"><input id="nick" maxlength="12" autocomplete="off" placeholder="Navnet ditt" aria-label="Navnet ditt"><button class="go">Bli med</button></form>
+<div id="msg" role="status" hidden></div>
+<div id="keys" hidden><button type="button" id="L" aria-label="Sving til venstre"><svg viewBox="0 0 10 10"><path d="M7 1v8L1.500 5z"/></svg></button><button type="button" id="R" aria-label="Sving til høyre"><svg viewBox="0 0 10 10"><path d="M3 1v8l5.500-4z"/></svg></button></div>
+<button id="swap" type="button" hidden>Bytt lag</button><button id="go" class="go" type="button" hidden>Start spillet</button>
+<script src="lib/peerjs.min.js"></script><script src="nett.js"></script>
+<script>{
+const $=i=>document.getElementById(i),COL=['#e0312f','#159447','#2b6fe8','#e39a08'],LAG=['Ildlaget','Islaget','Islaget','Ildlaget'];
+const FX={ice:'Frosset!',stun:'Au!',dizzy:'Omvendt styring!',ring:'Ring! Alt inni er ditt',big:'Kjempeplog!',fast:'Reinsdyrfart!'};
+const store=(s,k,v)=>{try{if(v===undefined)return s.getItem(k)||'';s.setItem(k,v)}catch(e){return''}};
+let id=store(sessionStorage,'broytPad');if(!id){id=Math.random().toString(36).slice(2,12);store(sessionStorage,'broytPad',id)}
+let net=null,screen_=null,me='',state='',me_={s:0,go:0,sw:0},l=0,r=0,oldFx='',lock=null;
+const fromHash=()=>{const c=location.hash.slice(1).toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);$('code').value=c;$('code').hidden=c.length===4};
+fromHash();addEventListener('hashchange',()=>{if(!net)fromHash()});$('nick').value=store(localStorage,'broytNick');
+const send=()=>net?.send({role:'pad',id,...me_});
+const awake=()=>{try{navigator.wakeLock?.request('screen').then(x=>lock=x,()=>{})}catch(e){}};
+$('form').onsubmit=e=>{e.preventDefault();const code=$('code').value.toUpperCase().trim();if(!/^[A-Z]{4}$/.test(code)){$('code').hidden=false;$('code').focus();return}
+me_={...me_,name:$('nick').value.trim().slice(0,12),t:Date.now(),s:0};store(localStorage,'broytNick',me_.name);document.activeElement?.blur();awake();
+net=BroytNet.join(code,{state(s){state=s;screen_=null;draw()},data(d,mine){screen_=d;me=mine;state='';draw()}});send();draw()};
+function draw(){const P=screen_,seat=P&&Array.isArray(P.seats)?P.seats.indexOf(me):-1,on=seat>=0,fx=on?P.fx?.[seat]||'':'';
+$('form').hidden=!!net;$('msg').hidden=$('quit').hidden=!net;$('keys').hidden=!on;$('name').textContent=net&&me_.name||'Brøytekrigen';document.body.style.setProperty('--pc',on?COL[seat]:'#4a1024');
+$('swap').hidden=!on||P.st!=='menu'||P.team!==true;$('go').hidden=!on||!/^(menu|end|pause)$/.test(P.st)||(P.st==='end'&&!P.ok);
+if(!net)return;
+$('msg').textContent=state==='ukjent'?'Finner ikke skjermen. Sjekk koden, eller skann på nytt.':state==='borte'?'Mistet kontakten. Prøver igjen …':!P?'Kobler til …':!on?'Venter på ledig nisse …':P.st==='menu'?(P.team===true?'Du er på '+LAG[seat]+'!':'Du er med!'):P.st==='count'?'Gjør deg klar!':P.st==='pause'?'Pause':P.st==='end'?(fx==='win'?(P.team===true?'Dere vant!':'Du vant!'):'Bedre lykke neste gang'):FX[fx]||'Kjør!';
+if(on)$('go').textContent=P.st==='menu'?'Start spillet':P.st==='pause'?'Fortsett':P.last?'Spill igjen':'Neste runde';
+if(fx!==oldFx){oldFx=fx;if(fx)try{navigator.vibrate?.(fx==='win'?[80,60,80,60,200]:fx==='stun'?160:60)}catch(e){}}
+if(!on&&(l||r)){l=r=0;steer()}}
+function steer(){const s=r-l;$('L').classList.toggle('on',!!l);$('R').classList.toggle('on',!!r);if(s!==me_.s){me_.s=s;send()}}
+for(const[k,set]of[['L',v=>l=v],['R',v=>r=v]]){const b=$(k);b.onpointerdown=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(x){}set(1);steer()};for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>{set(0);steer()});b.oncontextmenu=e=>e.preventDefault()}
+document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('visibilitychange',()=>{l=r=0;steer();if(!document.hidden&&net)awake()});addEventListener('blur',()=>{l=r=0;steer()});
+$('go').onclick=()=>{me_.go++;send()};$('swap').onclick=()=>{me_.sw++;send()};
+$('quit').onclick=()=>{net?.leave();net=null;screen_=null;lock?.release?.();fromHash();draw()};
+}</script></body></html>

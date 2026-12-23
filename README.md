@@ -1,1 +1,9 @@
-# broytekrigen
+# Brøytekrigen
+
+Julespill for én til fire: kjør brøyteplog, fargelegg snøen og lukk ringer.
+
+**Spill:** https://stoebner99-commits.github.io/broytekrigen/
+
+Åpne siden på PC eller TV og trykk «Mobiler som kontroller». De andre skanner QR-koden og styrer fra mobilen, uten app eller innlogging.
+
+Spillet er en ren statisk side. `index.html` og `game.js` er spillet, `mobil.html` er kontrolleren, og `nett.js` er koblingen mellom dem. `lib/` inneholder three.js, PeerJS og qrcode-generator (alle MIT-lisens).
