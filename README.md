@@ -15,3 +15,7 @@ Tolv korte julespill for to til fire (eller lag på to), med mobilen som kontrol
 **Spill:** https://stoebner99-commits.github.io/broytekrigen/nissebrak/
 
 Kildekoden ligger i `kilde/`, og den ferdige siden i `nissebrak/`.
+
+## Claude-tillegg
+
+`.claude/skills/` har `/grill` (stresstest en idé), `frontend-design` (Anthropic, se LICENSE.txt) og `/video` (Hyperframes, Apache 2.0, hentes ved bruk).
