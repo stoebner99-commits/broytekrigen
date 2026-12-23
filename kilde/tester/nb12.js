@@ -11,6 +11,7 @@ const w=t=>h.waitForTimeout(t),ok=(t,v)=>console.log(v?'OK  ':'FEIL',t);
 ok('to mobiler',await h.evaluate('NB.shell.pads.filter(Boolean).length')===2);
 // first tap on quit asks, second leaves
 await ph[1].tap('#quit');ok('Avslutt spør først',await ph[1].textContent('#quit')==='Sikker?'&&await ph[1].locator('#form').isHidden());await w(2700);ok('spørsmålet går bort',await ph[1].textContent('#quit')==='Avslutt');
+for(const[n,m]of[['2',2],['3',3],['4',4]]){await h.selectOption('#ant',n);const k=await h.evaluate('[0,1,2,3].map(NB.shell.kind).join()');ok(n+' spillere med to mobiler: '+k,k.split(',').filter(x=>x!=='off').length===m&&k.split(',').filter(x=>x==='pad').length===2)}
 await h.click('#games');await w(900);const g2=PNG.sync.read(await h.screenshot({path:'n_meny.png'}));ok('QR i menyen leses',jsqr(new Uint8ClampedArray(g2.data),g2.width,g2.height)?.data===url);
 await ph[0].tap('#go');await wf('NB.S.st==="card"');ok('Start fra mobil mens menyen er oppe',await h.locator('#card').isVisible()&&await h.locator('#menu').isHidden()&&!await h.evaluate('NB.S.single'));
 // a new guest gets the long card, those who have met the game the short one
