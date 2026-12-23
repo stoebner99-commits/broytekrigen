@@ -3,7 +3,9 @@
 const {T,rnd,clamp,pick,COL,hex,sfx,audio,setTune,playMusic,group,nisse,pose,tree,crown,M,add,rbox,label,halo,blob,weld,burst,PARTY,aim,project,gfx,quality,measure,render,trash,outdoors,sc,games}=NB;
 const $=i=>document.getElementById(i),DEF=['Fjøsnissen','Grøtnissen','Blånissen','Gullnissen'],touchy=matchMedia('(pointer:coarse)').matches;
 const KEYS=[['KeyA','KeyD','A','D'],['ArrowLeft','ArrowRight','←','→'],['KeyV','KeyN','V','N'],['KeyI','KeyP','I','P']],MODE={key:'Tastatur',bot:'Datanisse',off:'Ikke med'};
-const PTS=[4,3,2,1],EVENING=['vekk','stabel','broyt'];
+const PTS=[4,3,2,1],EVENING=['vekk','stabel','broyt','sno','tyv'];
+// games with a stick: left, right, up, down, button
+const KEYS5=[['KeyA','KeyD','KeyW','KeyS','KeyE'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Period'],['KeyF','KeyH','KeyT','KeyG','KeyY'],['KeyJ','KeyL','KeyI','KeyK','KeyO']],HINT5=['WASD og E','piltaster og punktum','TFGH og Y','IJKL og O'];
 const PENALTY=['tar oppvasken i kveld','henter mer pepperkaker til alle','må synge første verset av en julesang','serverer kakao til vinneren','må ha nisselue på resten av kvelden','må rose alle de andre høyt og tydelig','rydder bort alt gavepapiret'];
 let cfg={names:[...DEF],modes:['key','bot','bot','bot'],lvl:1,len:'3',mute:false};
 try{const c=JSON.parse(localStorage.getItem('nissebrak'));if(c&&Array.isArray(c.names)&&c.names.length===4&&Array.isArray(c.modes)&&c.modes.length===4&&c.modes.every(m=>MODE[m]))cfg={...cfg,...c}}catch(e){}
@@ -15,7 +17,7 @@ const S={st:'lobby',P:[],round:0,rounds:3,played:[],g:null,key:'',stat:[],t:0,re
 const pads=[null,null,null,null],gone=[null,null,null,null],chosen=[false,false,false,false],vb=[0,0,0,0],inp=[0,1,2,3].map(()=>({hold:false,hits:0}));
 const anyPad=()=>pads.some(Boolean),kind=i=>pads[i]?'pad':cfg.modes[i]==='key'&&!chosen[i]&&(anyPad()||touchy)?'bot':cfg.modes[i];
 const human=i=>/pad|key/.test(kind(i)),nameOf=i=>pads[i]?.name||clean(cfg.names[i])||DEF[i],running=()=>S.st!=='lobby';
-const down=new Set(),io={hold:i=>pads[i]?pads[i].a:down.has(KEYS[i][0])||down.has(KEYS[i][1]),take:i=>{const n=inp[i].hits;inp[i].hits=0;return n},human,buzz:i=>{vb[i]++},get lvl(){return cfg.lvl},practice:false,
+const down=new Set(),io={stick:i=>{const d=pads[i],k=KEYS5[i],n=c=>down.has(k[c])?1:0;if(d)return{x:d.x,y:d.y};const x=n(1)-n(0),y=n(3)-n(2),m=Math.hypot(x,y)||1;return{x:x/m,y:y/m}},hold:i=>pads[i]?pads[i].a:down.has(KEYS[i][0])||down.has(KEYS[i][1]),take:i=>{const n=inp[i].hits;inp[i].hits=0;return n},human,buzz:i=>{vb[i]++},get lvl(){return cfg.lvl},practice:false,
 stat:(i,k,n)=>{if(!io.practice)(S.stat[i]||={})[k]=(S.stat[i][k]||0)+n},pop:(i,t)=>pop(i,t)};
 
 /* ---------- screens ---------- */
@@ -26,8 +28,8 @@ let pops=[];function pop(i,t){pops=pops.filter(o=>o.i!==i||(o.e.remove(),false))
 function hudInit(){$('tags').textContent='';pops=[];$('chips').textContent='';S.tag=S.P.map(p=>{const e=document.createElement('div');e.className='tag';e.style.background=COL[p.i];e.textContent=p.name;$('tags').append(e);const c=document.createElement('div');c.className='chip';c.style.setProperty('--c',COL[p.i]);c.innerHTML='<i></i><b></b><span></span>';c.children[1].textContent=p.name;$('chips').append(c);return{e,c}})}
 const place=(e,p,dy=0)=>{const[x,y]=project(...p);e.style.transform=`translate(${clamp(x,60,innerWidth-60).toFixed(1)}px,${(y+dy).toFixed(1)}px) translate(-50%,-100%)`};
 function hud(dt){if(!S.g?.chip)return;const l=S.g.left;$('time').hidden=l===null;if(l!==null){$('time').textContent=Math.ceil(l);$('time').classList.toggle('hot',l<10)}
-S.P.forEach((p,k)=>{const{e,c}=S.tag[k];place(e,S.g.pos(p));const t=S.g.chip(p);if(c.children[2].textContent!==t)c.children[2].textContent=t;c.children[0].style.transform=`scaleX(${clamp(S.g.frac(p),0,1).toFixed(3)})`});
-pops=pops.filter(o=>{o.t-=dt;const p=S.P.find(p=>p.i===o.i);if(p)place(o.e,S.g.pos(p),-26-(1.2-o.t)*34);o.e.style.opacity=Math.min(1,o.t*3);if(o.t<=0)o.e.remove();return o.t>0})}
+S.P.forEach((p,k)=>{const{e,c}=S.tag[k];const at=S.g.pos(p);e.hidden=!at;if(at)place(e,at);const t=S.g.chip(p);if(c.children[2].textContent!==t)c.children[2].textContent=t;c.children[0].style.transform=`scaleX(${clamp(S.g.frac(p),0,1).toFixed(3)})`});
+pops=pops.filter(o=>{o.t-=dt;const p=S.P.find(p=>p.i===o.i);const at=p&&S.g.pos(p);if(at)place(o.e,at,-26-(1.2-o.t)*34);o.e.style.opacity=at?Math.min(1,o.t*3):0;if(o.t<=0)o.e.remove();return o.t>0})}
 
 /* ---------- the stage outside the games: lobby, points and prizes ---------- */
 let stage=null,root=null;
@@ -43,7 +45,7 @@ function start(){audio();const l=[0,1,2,3].filter(i=>kind(i)!=='off');if(l.lengt
 S.P=l.map(i=>({i,name:nameOf(i),pts:0}));S.stat=[];S.played=[];S.round=0;S.single=games[cfg.len]?cfg.len:'';S.rounds=S.single?1:+cfg.len;openGame(S.single||pick(EVENING))}
 function openGame(key){S.key=key;S.st='card';S.ready.clear();S.auto=anyPad()?60:1e9;const g=games[key];fresh();io.practice=true;for(const q of inp)q.hits=0;hudInit();
 if(g.frame)hall(S.P.map(p=>({i:p.i})));else{S.g=g.build(root,S.P,io);aim({...S.g.cam,top:70,bottom:()=>innerHeight*.33})}
-$('ck').textContent=g.final?'Finale':S.single?'Ett spill':`Spill ${S.round+1} av ${S.rounds}`;$('cn').textContent=g.name;$('cr').textContent=g.rule;$('ch').textContent=g.how;$('cp').textContent=g.frame?'':'Prøv nå, dette teller ikke!';setTune(g.tune);show('card');readyUI();sfx('ready');tell()}
+$('ck').textContent=g.final?'Finale':S.single?'Ett spill':`Spill ${S.round+1} av ${S.rounds}`;$('cn').textContent=g.name;$('cr').textContent=g.rule;$('ch').textContent=g.how;const kb=g.stick?S.P.filter(p=>kind(p.i)==='key'):[];if(kb.length)$('ch').textContent+='. Tastatur: '+kb.map(p=>(kb.length>1?p.name+' ':'')+HINT5[p.i]).join(', ');$('cp').textContent=g.frame?'':S.key==='tyv'?'Prøv nå! Etterpå forsvinner navnene.':'Prøv nå, dette teller ikke!';setTune(g.tune);show('card');readyUI();sfx('ready');tell()}
 function readyUI(){const h=S.P.filter(p=>pads[p.i]);$('cready').textContent='';for(const p of h){const e=document.createElement('span');e.style.background=COL[p.i];e.textContent=(S.ready.has(p.i)?'✓ ':'')+p.name;e.classList.toggle('no',!S.ready.has(p.i));$('cready').append(e)}if(S.st==='card'&&h.length&&h.every(p=>S.ready.has(p.i)))begin()}
 function begin(){if(S.st!=='card')return;const g=games[S.key];document.activeElement?.blur();audio();io.practice=false;if(g.frame){S.st='play';show('');openFrame();tell();return}
 fresh();S.g=g.build(root,S.P,io);aim({...S.g.cam});hudInit();S.st='count';S.count=3.4;S.last=4;show('');tell()}
@@ -54,23 +56,24 @@ hall(r.map(o=>({i:o.p.i,rank:o.rank})));$('st').textContent=`${r.filter(o=>o.ran
 for(const p of tot){const o=r.find(o=>o.p===p),d=document.createElement('div');d.className='res';d.style.setProperty('--c',COL[p.i]);d.innerHTML='<span></span><i><u></u></i><em></em><b></b>';d.children[0].textContent=p.name;d.children[2].textContent='+'+o.add;d.children[3].textContent=p.pts;const u=d.querySelector('u');u.style.width=(p.pts-o.add)/mx*100+'%';setTimeout(()=>u.style.width=p.pts/mx*100+'%',500);$('srows').append(d)}
 $('sn').textContent=S.round>=S.rounds?'Til finalen':'Videre';setTune('jul');sfx('win');show('score');tell()}
 function onward(){if(S.st!=='score'||performance.now()<S.lock)return;if(S.round>=S.rounds)return openGame('pipe');
-let o=EVENING.filter(k=>!S.played.includes(k));if(!o.length)o=EVENING.filter(k=>k!==S.played.at(-1));if(o.length===1)return openGame(o[0]);
+let o=EVENING.filter(k=>!S.played.includes(k));if(!o.length)o=EVENING.filter(k=>k!==S.played.at(-1));if(o.length===1)return openGame(o[0]);while(o.length>3)o.splice(Math.random()*o.length|0,1);
 // the one who is last chooses the next game
 const lo=Math.min(...S.P.map(p=>p.pts)),l=S.P.filter(p=>p.pts===lo),q=pick(l.filter(p=>human(p.i)).length?l.filter(p=>human(p.i)):l);S.st='pick';S.pick={i:q.i,o,id:Math.random().toString(36).slice(2,8)};S.auto=human(q.i)?20:3;
 $('pt').textContent=`${q.name} ligger sist og velger neste spill!`;$('po').textContent='';for(const k of o){const b=document.createElement('button');b.type='button';b.className='go';b.textContent=games[k].name;b.onclick=()=>choose(k);$('po').append(b)}show('pick');sfx('ready');tell()}
 function choose(k){if(S.st==='pick'&&S.pick.o.includes(k))openGame(k)}
 function prizes(r){S.st='pall';S.lock=performance.now()+2500;hall(r.map(o=>({i:o.p.i,rank:o.rank,crown:o.rank===0})));S.rank=r;const w=r.filter(o=>o.rank===0).map(o=>o.p.name),g=games[S.key];
 $('wt').textContent=S.single?`${w.join(' og ')} vant ${g.name}!`:`${w[0]} vant Nissebråk!`;$('wa').textContent='';const li=t=>{const l=document.createElement('li');l.textContent=t;$('wa').append(l)};
-const best=(k,f)=>{const q=S.P.map(p=>({p,n:S.stat[p.i]?.[k]||0})).sort((a,b)=>b.n-a.n)[0];if(q.n>0&&$('wa').children.length<4)li(f(q.p.name,q.n))},ga=n=>n===1?'gang':'ganger';
-if(S.played.includes('vekk')||S.key==='vekk'){const q=S.P.filter(p=>!S.stat[p.i]?.tatt);if(q.length&&q.length<S.P.length)li('Årets listefot: '+q.map(p=>p.name).join(' og ')+', aldri tatt');else best('tatt',(n,k)=>`Årets klossmajor: ${n}, tatt ${k} ${ga(k)}`)}
-best('ras',(n,k)=>`Årets rasmester: ${n}, ${k} ras`);best('perfekt',(n,k)=>`Årets pakkemester: ${n}, ${k} perfekte`);best('rask',(n,k)=>`Kjappest i finalen: ${n}, raskest ${k} ${ga(k)}`);best('kull',(n,k)=>`Fikk mest kull: ${n}`);
+const aw=[],best=(k,f)=>{const q=S.P.map(p=>({p,n:S.stat[p.i]?.[k]||0})).sort((a,b)=>b.n-a.n)[0];if(q.n>0)aw.push(f(q.p.name,q.n))},ga=n=>n===1?'gang':'ganger';
+if(S.played.includes('vekk')||S.key==='vekk'){const q=S.P.filter(p=>!S.stat[p.i]?.tatt);if(q.length&&q.length<S.P.length)aw.push('Årets listefot: '+q.map(p=>p.name).join(' og ')+', aldri tatt');else best('tatt',(n,k)=>`Årets klossmajor: ${n}, tatt ${k} ${ga(k)}`)}
+best('ras',(n,k)=>`Årets rasmester: ${n}, ${k} ras`);best('perfekt',(n,k)=>`Årets pakkemester: ${n}, ${k} perfekte`);best('rask',(n,k)=>`Kjappest i finalen: ${n}, raskest ${k} ${ga(k)}`);best('kull',n=>`Fikk mest kull: ${n}`);best('treff',(n,k)=>`Årets snøballkaster: ${n}, ${k} treff`);best('avsl',(n,k)=>`Årets detektiv: ${n}, avslørte ${k}`);best('pakke',(n,k)=>`Årets langfinger: ${n}, tok ${k} ${k===1?'pakke':'pakker'}`);best('feil',(n,k)=>`Tok feil nisse: ${n}, ${k} ${ga(k)}`);
+while(aw.length>4)aw.splice(Math.random()*aw.length|0,1);aw.forEach(li);
 const h=r.filter(o=>human(o.p.i)),z=h.length>1?h.at(-1):null;$('wp').hidden=!z||S.single;if(z)$('wp').textContent=`${z.p.name} ${pick(PENALTY)}.`;setTune('jul');sfx('win');show('pall');tell()}
 
 /* ---------- Brøytekrigen runs unchanged in its own frame ---------- */
 let frame=null,frameT=0;
 function openFrame(){NB.outdoors(true);window.NB_FEST={names:[0,1,2,3].map(nameOf),modes:[0,1,2,3].map(i=>!S.P.some(p=>p.i===i)?2:human(i)?0:1),pad:i=>pads[i]?{peer:pads[i].peer,id:pads[i].id,name:nameOf(i),get s(){return pads[i]?.s||0}}:null,bot:i=>!human(i),ac:NB.ctx(),mute:cfg.mute,lvl:cfg.lvl,
 done:(s,ring)=>{S.P.forEach(p=>{(S.stat[p.i]||={}).ring=ring[p.i]||0});finish(S.P.map(p=>s[p.i]??-1))},quit:()=>{closeFrame();lobby()}};
-frame=document.createElement('iframe');frame.src='broyt.html?v=7dabbb88';frame.title='Brøytekrigen';frame.allow='fullscreen';frame.onload=()=>frame?.contentWindow.focus();$('frame').append(frame);$('frame').hidden=false;frameT=0;setTune(null)}
+frame=document.createElement('iframe');frame.src='broyt.html?v=b08a24c7';frame.title='Brøytekrigen';frame.allow='fullscreen';frame.onload=()=>frame?.contentWindow.focus();$('frame').append(frame);$('frame').hidden=false;frameT=0;setTune(null)}
 function closeFrame(){if(frame){frame.remove();frame=null}$('frame').hidden=true;window.NB_FEST=null}
 const inner=()=>{try{return frame?.contentWindow?.brøyt||null}catch(e){return null}};
 const FXT={ice:'Frosset!',stun:'Au!',dizzy:'Omvendt styring!',ring:'Ring! Alt inni er ditt',big:'Kjempeplog!',fast:'Reinsdyrfart!'};
@@ -86,9 +89,9 @@ async function host(){$('phmsg').textContent='Kobler til mobiler …';const late
 const u=new URL('mobil.html#'+code(),location.href).href,q=qrcode(0,'M');q.addData(u);q.make();const n=q.getModuleCount();let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+=`M${x} ${y}h1v1h-1z`;$('qr').setAttribute('viewBox',`-3 -3 ${n+6} ${n+6}`);$('qr').firstElementChild.setAttribute('d',d);$('scan').hidden=false;$('phmsg').textContent=`Uten kamera: ${u.split('#')[0].replace(/^https?:\/\//,'')}, kode ${code()}`;room.onPeers(c=>peers(c.peers));tell()}
 function peers(all){const cand=all.filter(p=>p.presence.role==='pad'),idOf=p=>String(p.presence.id||p.peer).slice(0,40);let ch=false;for(const p of cand)newest[idOf(p)]=Math.max(newest[idOf(p)]||0,+p.presence.t||0);const live=cand.filter(p=>(+p.presence.t||0)>=newest[idOf(p)]);
 for(let i=0;i<4;i++){const d=pads[i];if(d&&!live.some(p=>p.peer===d.peer)){pads[i]=null;gone[i]=d.id;ch=true}}
-for(const p of live){const id=idOf(p),v=p.presence;let i=pads.findIndex(d=>d?.peer===p.peer);if(i<0){const ok=k=>!pads[k]&&!chosen[k]&&(!running()||S.P.some(q=>q.i===k));i=[0,1,2,3].find(k=>ok(k)&&gone[k]===id)??[0,1,2,3].find(k=>ok(k)&&!gone[k])??[0,1,2,3].find(ok)??-1;if(i<0)continue;pads[i]={peer:p.peer,id,a:false,s:0,c:+v.c||0,k:+v.k||0,v:''};gone[i]=null;inp[i].hits=0;ch=true;sfx('join')}
+for(const p of live){const id=idOf(p),v=p.presence;let i=pads.findIndex(d=>d?.peer===p.peer);if(i<0){const ok=k=>!pads[k]&&!chosen[k]&&(!running()||S.P.some(q=>q.i===k));i=[0,1,2,3].find(k=>ok(k)&&gone[k]===id)??[0,1,2,3].find(k=>ok(k)&&!gone[k])??[0,1,2,3].find(ok)??-1;if(i<0)continue;pads[i]={peer:p.peer,id,a:false,s:0,x:0,y:0,c:+v.c||0,k:+v.k||0,v:''};gone[i]=null;inp[i].hits=0;ch=true;sfx('join')}
 const d=pads[i],n=clean(v.name)||DEF[i];if(d.name!==n){d.name=n;ch=true;const q=S.P.find(q=>q.i===i);if(q){q.name=n;const j=S.P.indexOf(q);if(S.tag?.[j]){S.tag[j].e.textContent=n;S.tag[j].c.children[1].textContent=n}}}
-d.a=v.a===1;d.s=clamp(Math.sign(+v.s||0),-1,1);const c=+v.c||0;if(c>d.c){inp[i].hits+=Math.min(3,c-d.c);d.c=c}
+d.a=v.a===1;d.x=clamp(+v.x||0,-1,1);d.y=clamp(+v.y||0,-1,1);d.s=clamp(Math.sign(+v.s||0),-1,1);const c=+v.c||0;if(c>d.c){inp[i].hits+=Math.min(3,c-d.c);d.c=c}
 const k=+v.k||0;if(k>d.k){d.k=k;if(S.st==='card'){S.ready.add(i);sfx('ready');readyUI()}else if(frame)inner()?.S.state==='pause'&&inner().pause();else next();ch=true}
 if(typeof v.v==='string'&&v.v!==d.v){d.v=v.v;const[a,b]=v.v.split(':');if(S.st==='pick'&&S.pick.i===i&&a===S.pick.id)choose(S.pick.o[+b])}}
 if(ch){if(S.st==='lobby')slots();if(S.st==='card')readyUI();tell()}}
@@ -113,9 +116,9 @@ $('start').onclick=start;$('cgo').onclick=begin;$('sn').onclick=onward;$('wn').o
 const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement,fsOk=document.fullscreenEnabled||document.webkitFullscreenEnabled;$('full').hidden=!fsOk;
 async function full(){try{if(fsEl())await(document.exitFullscreen||document.webkitExitFullscreen).call(document);else{const e=document.documentElement;await(e.requestFullscreen||e.webkitRequestFullscreen).call(e)}}catch(e){$('msg').hidden=false;$('msg').textContent='Nettleseren tillot ikke fullskjerm. Prøv F11.'}}
 $('full').onclick=()=>{full();$('full').blur()};document.addEventListener('fullscreenchange',()=>$('full').textContent=fsEl()?'Avslutt fullskjerm':'Fullskjerm');
-const seatOf=c=>KEYS.findIndex(k=>k[0]===c||k[1]===c);
+const stickNow=()=>!!games[S.key]?.stick,seatOf=c=>stickNow()?KEYS5.findIndex(k=>k.includes(c)):KEYS.findIndex(k=>k[0]===c||k[1]===c);
 addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName)){if(e.key==='Enter'&&S.st==='lobby'&&!e.repeat)start();return}if(e.code==='Escape'){pause();return}if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&fsOk&&S.st==='lobby'){full();return}
-const i=seatOf(e.code);if(i>=0&&running()){e.preventDefault();if(!e.repeat){if(!pads[i]&&cfg.modes[i]==='key')chosen[i]=true;if(!pads[i])inp[i].hits++;down.add(e.code)}return}
+const i=seatOf(e.code);if(i>=0&&running()){e.preventDefault();if(!e.repeat){if(!pads[i]&&cfg.modes[i]==='key')chosen[i]=true;if(!pads[i]&&(!stickNow()||KEYS5[i][4]===e.code))inp[i].hits++;down.add(e.code)}return}
 if((e.code==='Space'||e.code==='Enter')&&!e.repeat&&e.target.tagName!=='BUTTON'){e.preventDefault();if(S.st!=='pick')next()}});
 addEventListener('keyup',e=>down.delete(e.code));addEventListener('blur',()=>down.clear());document.addEventListener('visibilitychange',()=>{if(document.hidden&&(S.st==='play'||S.st==='count')&&!frame)pause()});
 
