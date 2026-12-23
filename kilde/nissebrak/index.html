@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="nb"><head><meta charset="utf-8"><title>Nissebråk</title>
+<meta name="description" content="Norsk julespill for hele familien: korte minispill på storskjermen, med mobilen som kontroller.">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#4a1024">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&family=Titan+One&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff8ea;--red:#b3202c;--deep:#4a1024;--gold:#ffd45e}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}html,body{height:100%}
+body{margin:0;overflow:hidden;background:#27345c;color:var(--ink);font:700 16px/1.4 Nunito,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+#cv{position:fixed;inset:0;width:100%;height:100%}
+h1,h2,.go,#time,#shout,.pop{font-family:"Titan One","Arial Black",Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}a{color:var(--gold)}
+button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:8px 18px;background:#fff2;transition:transform .1s;white-space:nowrap}button:active{transform:translateY(2px)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.go{background:var(--red);font-size:24px;padding:16px 34px;box-shadow:0 5px 0 #6f0f1b;border-radius:18px}.go:hover{background:#cb2937}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;overflow:auto;padding:clamp(12px,2.6vh,30px) max(14px,3vw)}
+.dock{background:var(--deep);border-radius:24px;padding:16px;box-shadow:0 12px 40px #0007;max-width:1160px;width:100%;margin:0 auto}
+#lobby{justify-content:space-between;background:linear-gradient(#1c2450d0,#1c245000 40%)}
+#lobby h1{font-size:clamp(40px,8vw,92px);text-shadow:0 5px 0 var(--red),0 10px 26px #0008}
+.lead{font-size:clamp(16px,1.8vw,21px);max-width:26em;margin:10px 0;text-shadow:0 1px 6px #000a,0 0 2px #000}
+#phmsg{font-size:14px;margin:0;opacity:.95;text-shadow:0 1px 4px #000}
+#slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.slot{background:var(--c);border-radius:16px;padding:12px;display:grid;gap:8px;color:#fff}.slot.off{filter:saturate(.25) brightness(.6)}
+.slot input{width:100%;min-height:44px;border:0;border-radius:10px;padding:6px 10px;background:#fff;color:#221018;font-size:17px;user-select:text;-webkit-user-select:text}
+.slot button{background:#0004;width:100%}.keys{display:flex;gap:6px;align-items:center;min-height:36px;font-size:14px}
+kbd{font:900 16px/1 Nunito,sans-serif;background:#fff;color:#221018;border-radius:8px;padding:9px 11px;box-shadow:0 3px 0 #0005}
+.row{display:flex;gap:12px 18px;align-items:center;flex-wrap:wrap;margin-top:14px}.row label{display:flex;gap:8px;align-items:center}.row>.go:last-child{margin-left:auto}
+select{min-height:44px;border:0;border-radius:12px;background:#6b1e36;padding:0 10px}
+#sound{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:5;background:var(--gold);color:#3a0c1c;font-weight:900}
+#scan{position:fixed;top:max(14px,2vh);right:max(14px,3vw);width:clamp(118px,26vh,290px);background:#fff;color:#4a1024;border-radius:16px;padding:6px 6px 10px;text-align:center;font-size:clamp(12px,2.1vh,20px);white-space:nowrap;font-weight:900;box-shadow:0 8px 24px #0007}#qr{display:block;width:100%}
+#hud{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#top{position:absolute;top:12px;left:max(12px,2vw);right:max(12px,2vw);display:flex;gap:12px;align-items:center}#top button{pointer-events:auto;background:var(--deep)}
+#time{font-size:34px;background:var(--deep);border-radius:14px;padding:6px 14px;min-width:78px;text-align:center}#time.hot{background:var(--red)}
+#chips{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
+.chip{position:relative;overflow:hidden;border-radius:14px;background:#2b0a18;padding:9px 14px;display:flex;justify-content:space-between;gap:8px;box-shadow:0 4px 14px #0006;white-space:nowrap}
+.chip i{position:absolute;inset:0;background:var(--c);transform-origin:left;transform:scaleX(0);transition:transform .2s}.chip b,.chip span{position:relative;text-shadow:0 1px 3px #0009}.chip b{overflow:hidden;text-overflow:ellipsis}
+.tag{position:absolute;left:0;top:0;font-size:16px;font-weight:900;padding:1px 10px;border-radius:9px;white-space:nowrap;box-shadow:0 2px 6px #0006}
+.pop{position:absolute;left:0;top:0;font-size:26px;white-space:nowrap;text-shadow:0 2px 0 #0009,0 0 8px #000a}
+#shout{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:clamp(50px,12vw,140px);text-shadow:0 6px 0 var(--red),0 10px 30px #000a}
+#card{pointer-events:none}#card .dock{pointer-events:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 24px;align-items:center;padding:18px 24px}
+#ck{color:var(--gold);font-size:17px}#cn{font-size:clamp(30px,4vw,48px)}#cr{font-size:clamp(17px,1.9vw,23px);margin:6px 0 0}#ch{color:var(--gold);margin:4px 0 0}
+#ctw{display:block;width:fit-content;background:var(--gold);color:#3a0c1c;font-size:clamp(17px,2vw,24px);padding:3px 14px;border-radius:10px;margin:6px 0}#cduo{margin:4px 0 0;font-size:clamp(17px,1.9vw,23px)}#cready{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;min-height:34px;align-items:center}#cready span{padding:4px 12px;border-radius:10px}#cready .no{opacity:.45}
+#cside{display:grid;gap:8px;justify-items:center;text-align:center}
+.res{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 2.4em 2em;gap:12px;align-items:center;margin:7px 0;font-size:19px}.res span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.res i{display:block;height:26px;border-radius:8px;background:#0004;overflow:hidden}.res u{display:block;height:100%;background:var(--c);border-radius:8px;transition:width .9s cubic-bezier(.2,.8,.2,1)}.res em{font-style:normal;color:var(--gold)}.res b{text-align:right;font-size:22px}
+#score .dock,#pall .dock{max-width:760px;padding:20px 24px}#score h2,#pall h2{font-size:clamp(28px,4.4vw,46px);margin-bottom:10px}
+#wa{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:3px;font-size:17px}#wp{margin:12px 0 0;background:#0004;border-radius:12px;padding:10px 14px;font-size:18px}
+#pick .dock{max-width:860px;text-align:center;padding:24px}#pick h2{font-size:clamp(24px,3.4vw,38px);margin-bottom:18px}#po{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+#pause{align-items:center;justify-content:center;gap:16px;background:#1a0a16b0}#pause h2{font-size:56px}
+#board{position:absolute;top:76px;left:50%;transform:translateX(-50%);width:min(1080px,94vw);max-height:62vh;background:var(--deep);border-radius:24px;padding:clamp(12px,2.4vh,26px) clamp(16px,2.4vw,34px);box-shadow:0 12px 40px #0008;font-size:clamp(17px,2.5vh,25px);text-align:center;overflow:hidden}
+#board p{margin:4px 0}#board h2{font-size:clamp(28px,5.4vh,56px)}#board .ask{font-size:clamp(24px,4.3vh,42px);line-height:1.2;margin:4px 0 8px}#board u{color:var(--gold);white-space:pre;text-decoration-thickness:4px;text-underline-offset:6px}#board .gull{color:var(--gold)}
+.who{display:inline-block;padding:1px 12px;border-radius:9px;margin:2px 4px;white-space:nowrap}
+#board.duo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:center;width:min(980px,94vw)}#board.duo canvas{width:min(49vh,42vw);height:min(49vh,42vw);border-radius:14px}.opts{display:grid;gap:9px;margin-top:14px}.opts span{background:#6b1e36;border-radius:12px;padding:8px 14px;font-size:1.15em}.rows{display:grid;gap:8px;justify-items:center;margin-top:14px}
+#board.papers{background:none;box-shadow:none;display:flex;gap:16px;justify-content:center;padding:0}#board figure{margin:0;display:grid;gap:4px;justify-items:center;font-size:17px}#board figure canvas{width:min(26vh,21vw);height:min(26vh,21vw);border-radius:12px;box-shadow:0 6px 18px #0007}
+.svar{display:grid;gap:7px}.svar div{background:#6b1e36;border-radius:12px;padding:5px 16px;display:flex;justify-content:space-between;gap:14px;align-items:center;text-align:left;transition:background .3s,opacity .3s}.svar div>b{font-size:1.15em}.svar span{font-size:.92em}.svar .who{font-size:1em}.svar div>span{text-align:right}.svar i{font-style:normal;margin:0 4px}.svar .nei{opacity:.75;background:#3a0c1c}.svar .ja{background:#137a40}
+#frame{position:fixed;inset:0;background:#27345c}#frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+@media(max-width:820px){#slots{grid-template-columns:repeat(2,minmax(0,1fr))}#scan{width:130px;font-size:14px}#card .dock{grid-template-columns:1fr}#cside{justify-items:start}.chip{padding:7px 8px;font-size:13px}}
+@media(max-height:640px){.slot{padding:8px;gap:5px}.dock{padding:10px}.lead{margin:4px 0}}
+</style></head><body>
+<canvas id="cv"></canvas>
+<div id="hud" hidden><div id="board" hidden></div><div id="tags"></div><div id="shout"></div><div id="top"><div id="time">75</div><div id="chips"></div><button id="pbtn" type="button">Pause</button></div></div>
+<main id="lobby" class="screen"><div><h1>Nissebråk</h1><p class="lead">Korte minispill, én vinner. Skann koden og bruk mobilen som kontroller. Er dere mange, kan to dele én mobil.</p><p id="phmsg" role="status"></p></div>
+<div class="dock" id="dock"><div id="slots"></div><div class="row">
+<label for="len">Spill <select id="len"><option value="3">3 spill og finale</option><option value="5">5 spill og finale</option><option value="rally">Bare Nisserally</option><option value="vekk">Bare Ikke vekk nissen</option><option value="stabel">Bare Pakkestabling</option><option value="broyt">Bare Brøytekrigen</option><option value="sno">Bare Snøballkrig</option><option value="tyv">Bare Tyven i stua</option><option value="tegn">Bare Tegn og gjett</option><option value="bloff">Bare Julebløffen</option><option value="pipe">Bare finalen</option></select></label>
+<label for="lvl">Datanisser <select id="lvl"><option value="0">Snille</option><option value="1" selected>Vanlige</option><option value="2">Tøffe</option></select></label>
+<label for="gfx">Grafikk <select id="gfx"><option value="auto">Auto</option><option value="0">Fin</option><option value="1">Middels</option><option value="2">Lett</option></select></label>
+<label for="sun">Lys <select id="sun"><option value="0">Vanlig</option><option value="1">Lyst</option><option value="2">Ekstra lyst</option></select></label>
+<button id="full" type="button">Fullskjerm</button><button class="mute" type="button">Lyd på</button><button id="again" type="button" hidden></button><button id="start" class="go" type="button">Start spillet</button></div><p id="msg" role="status" style="margin:8px 0 0" hidden></p></div></main>
+<section id="card" class="screen" hidden><div class="dock"><div><span id="ck"></span><b id="ctw" hidden></b><h2 id="cn"></h2><p id="cr"></p><p id="ch"></p><p id="cduo" hidden></p><div id="cready"></div></div><div id="cside"><span id="cp"></span><button id="cgo" class="go" type="button">Start</button><span id="ct"></span></div></div></section>
+<section id="score" class="screen" hidden><div class="dock"><h2 id="st"></h2><div id="srows"></div><div class="row"><button class="home" type="button">Avslutt</button><button id="sn" class="go" type="button">Videre</button></div></div></section>
+<section id="pick" class="screen" hidden><div class="dock"><h2 id="pt"></h2><div id="po"></div></div></section>
+<section id="pall" class="screen" hidden><div class="dock"><h2 id="wt"></h2><ul id="wa"></ul><p id="wp"></p><div class="row"><button id="wn" class="go" type="button">Spill igjen</button></div></div></section>
+<section id="pause" class="screen" hidden><h2>Pause</h2><button id="resume" class="go" type="button">Fortsett</button><button class="mute" type="button">Lyd på</button><button class="home" type="button">Til startskjermen</button></section>
+<div id="scan" hidden><svg id="qr" role="img" aria-label="QR-kode for å bli med fra mobilen" shape-rendering="crispEdges"><path/></svg>Skann og bli med!</div>
+<button id="sound" type="button" hidden>Klikk her for lyd</button>
+<div id="frame" hidden></div>
+<script>window.BROYT_NET={pre:'nissebrak-',key:'nissebrakKode',...window.BROYT_NET}</script>
+<script src="../lib/three.min.js"></script><script src="../lib/peerjs.min.js"></script><script src="../lib/qrcode.js"></script>
+<script src="nett.js"></script><script src="core.js"></script><script src="spill.js"></script><script src="spill2.js"></script><script src="ink.js"></script><script src="spill3.js"></script><script src="spill4.js"></script><script src="nb.js"></script>
+</body></html>

@@ -18,7 +18,7 @@ const common=(G,o)=>{const d={frac:p=>{const m=Math.max(6,...G.map(q=>q.pts));re
 
 /* ---------- 6: draw and guess ---------- */
 const WORDS=[['Snømann','Julenisse','Engel','Pepperkakemann','Nøtteknekker'],['Reinsdyr','Elg','Hest','Geit','Gris'],['Juletre','Julestjerne','Julekrans','Julekule','Adventsstake'],['Slede','Ski','Skøyter','Rumpeakebrett','Snøscooter'],['Ribbe','Kransekake','Lutefisk','Risgrøt','Julepølse'],['Pepperkakehus','Stall','Kirke','Iglo','Hytte'],['Votter','Julestrømpe','Nisselue','Skjerf','Julegenser'],['Julegave','Julekort','Julekalender','Godteskål','Sekk'],['Nissen i pipa','Snøballkrig','Gang rundt juletreet','Nissen sover','Snøstorm'],['Katten velter treet','Bestefar snorker','Noen åpner gave','Noen baker','Noen synger'],['Pingvin','Isbjørn','Rev','Ugle','Sel'],['Fyrverkeri','Stearinlys','Bål','Nordlys','Lyslenke']];
-games.tegn={name:'Tegn og gjett',rule:'Alle tegner hvert sitt ord på mobilen. Så gjetter dere på hverandres tegninger, og raske svar gir mest!',how:'Tegn med fingeren',tune:'pynt',phones:true,
+games.tegn={name:'Tegn og gjett',rule:'Alle tegner hvert sitt ord på mobilen. Så gjetter dere på hverandres tegninger, og raske svar gir mest!',how:'Tegn med fingeren',tune:'mix',phones:true,
 build(root,P,io){const G=stage(root,P,true),b=B();b.hidden=false;b.className=io.practice?'papers':'';const sess=Math.random().toString(36).slice(2,6);
 let ph='tegn',tm=45,round=0,rounds=1,end=0,cur=null,queue=[],cv=null,age=0,seen=0,said=0,done=0;
 for(const q of G){q.log='';q.id=sess+q.i;q.v=-1}
@@ -71,7 +71,7 @@ const FACTS=[
 ['Det første juletreet med elektriske lys, i 1882, kunne også ____.','snurre rundt',['spille musikk','snø på seg selv','si god jul','lukte appelsin','gå ned trappen']],
 ['I Sverige samles flere millioner foran TV-en på julaften for å se ____.','Donald Duck',['kongen pakke opp gaver','en peis som brenner','reprise av Melodi Grand Prix','elgjakt','noen koke skinke']],
 ['På øya Christmas Island vandrer millioner av ____ over veiene mot havet hvert år.','røde krabber',['pingviner','nisser i badebukse','skilpadder','hvite kaniner','grønne maur']]].map(([q,a,d])=>({q,a,d}));
-games.bloff={name:'Julebløffen',rule:'Finn på en løgn som høres sann ut. Etterpå skal alle finne det riktige svaret. Lur de andre!',how:'2 poeng for sannheten, 1 for hver du lurer',tune:'snik',phones:true,
+games.bloff={name:'Julebløffen',rule:'Finn på en løgn som høres sann ut. Etterpå skal alle finne det riktige svaret. Lur de andre!',how:'2 poeng for sannheten, 1 for hver du lurer',tune:'glade',phones:true,
 build(root,P,io){const G=stage(root,P),b=B(),sess=Math.random().toString(36).slice(2,6),N=3,F=io.practice?[]:fresh('nbFakta',N,FACTS);let ph='skriv',tm=0,r=-1,end=0,O=[],show=[],done=0,said=0,f=null;
 const ask=t=>{b.textContent='';b.className='';b.hidden=false;el(b,'p','',`Spørsmål ${r+1} av ${N}`);const h=el(b,'h2','ask');f.q.split('____').forEach((s,i)=>{if(i)el(h,'u','',t||'          ');h.append(s)})};
 function next(){r++;f=F[r];if(!f){done=.01;return}ph='skriv';tm=55;end=0;const d=shuffle(f.d);for(const q of G){q.w='';q.err=0;q.a=null;q.ex=d[q.k];q.bt=rnd(4,14)}f.rest=d;ask();el(b,'p','tips','Skriv en løgn på mobilen som passer der streken er.')}

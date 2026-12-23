@@ -50,7 +50,7 @@ pos:p=>{const q=G.find(q=>q.p===p);return[q.x,3.6+(q.back?1.5:0),Z0-q.pr*L]},sco
 free(){hemi.color.set(0xb4c4ff);sc.background=null;outdoors(true)}}}};
 
 /* ---------- 2: stack the presents ---------- */
-games.stabel={name:'Pakkestabling',rule:'Trykk for å slippe pakken. Bygg tårnet rett, så når du stjernen først!',how:'Trykk = slipp pakken',tune:'pynt',time:75,
+games.stabel={name:'Pakkestabling',rule:'Trykk for å slippe pakken. Bygg tårnet rett, så når du stjernen først!',how:'Trykk = slipp pakken',tune:'mix',time:75,
 build(root,P,io){const xs=place4(P.length,[-10.5,-3.5,3.5,10.5]),GOAL=16,H=1,HW=1.2,BASE=.75;
 const geo=rbox(1,1,1,.05),boxes=new T.InstancedMesh(geo,new T.MeshStandardMaterial({roughness:.6}),160),rib=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:0xffffff,roughness:.6}),320);for(const o of[boxes,rib]){o.castShadow=o.receiveShadow=true;o.frustumCulled=false;root.add(o)}boxes.setColorAt(0,new T.Color(1,1,1));
 const O=new T.Object3D(),O2=new T.Object3D(),mx=new T.Matrix4(),cc=new T.Color();let n=0;
@@ -116,5 +116,5 @@ for(const b of balls){const y0=1.5,y1=b.b.h*Y+1.5;b.m.position.set(lerp(b.a.x,b.
 chip:p=>{const q=G.find(q=>q.p===p);return q.out?q.out+'. plass':Math.max(0,q.h).toFixed(1).replace('.',',')+' m'},frac:p=>{const q=G.find(q=>q.p===p);return q.out?0:q.h/MAX},
 phone:p=>{const q=G.find(q=>q.p===p);return q.out?{m:'knapp',l:'Kast snøball',t:q.cd>0?'Lager snøball …':'Tref den som står høyest!'}:{m:'knapp',l:'Trykk!',t:'Gave: trykk. Kull: la være!'}},
 pos:p=>{const q=G.find(q=>q.p===p);return[q.x,(q.out?0:Math.max(0,q.sh*Y))+3.9,q.out?4:0]},score:p=>{const q=G.find(q=>q.p===p);return q.out?-q.out:q.h},free(){}}}};
-games.broyt={name:'Brøytekrigen',rule:'Brøyt mest mulig snø i din farge. Lukk en ring, så blir alt inni ditt!',how:'Venstre og høyre = sving',tune:'jul',frame:true};
+games.broyt={name:'Brøytekrigen',rule:'Brøyt mest mulig snø i din farge. Lukk en ring, så blir alt inni ditt!',how:'Venstre og høyre = sving',tune:'mix',frame:true};
 }

@@ -7,7 +7,7 @@ const fence=(q,W,D,obs,r)=>{for(const o of obs){if(o.off)continue;const dx=q.x-o
 const near=(l,q,r,ok=()=>true)=>{let b=null,m=r;for(const o of l){const d=hyp(o.x-q.x,o.z-q.z);if(o!==q&&d<m&&ok(o)){m=d;b=o}}return b};
 
 /* ---------- 4: snowball fight ---------- */
-games.sno={name:'Snøballkrig',rule:'Treff de andre med snøball! Den som leder har krone og gir to poeng.',how:'Spak = gå. Knapp = kast dit du ser',tune:'jul',time:60,stick:true,
+games.sno={name:'Snøballkrig',rule:'Treff de andre med snøball! Den som leder har krone og gir to poeng.',how:'Spak = gå. Knapp = kast dit du ser',tune:'mix',time:60,stick:true,
 build(root,P,io){const W=12.4,D=6.8,HP=4,start=[[-10.5,-4.5],[10.5,-4.5],[-10.5,4.5],[10.5,4.5]];
 // the field: trampled snow with a low wall around
 const st=group(root),ice=mat(0xbfdcff,{roughness:.35,emissive:0x5a86c8,emissiveIntensity:.25});add(st,box(W*2+2.4,.06,D*2+2.4),mat(0xc3d2f4,{roughness:.95}),0,.02,0).castShadow=false;

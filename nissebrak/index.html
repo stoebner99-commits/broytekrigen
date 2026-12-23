@@ -39,7 +39,7 @@ select{min-height:44px;border:0;border-radius:12px;background:#6b1e36;padding:0 
 #shout{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:clamp(50px,12vw,140px);text-shadow:0 6px 0 var(--red),0 10px 30px #000a}
 #card{pointer-events:none}#card .dock{pointer-events:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 24px;align-items:center;padding:18px 24px}
 #ck{color:var(--gold);font-size:17px}#cn{font-size:clamp(30px,4vw,48px)}#cr{font-size:clamp(17px,1.9vw,23px);margin:6px 0 0}#ch{color:var(--gold);margin:4px 0 0}
-#cready{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;min-height:34px;align-items:center}#cready span{padding:4px 12px;border-radius:10px}#cready .no{opacity:.45}
+#ctw{display:block;width:fit-content;background:var(--gold);color:#3a0c1c;font-size:clamp(17px,2vw,24px);padding:3px 14px;border-radius:10px;margin:6px 0}#cduo{margin:4px 0 0;font-size:clamp(17px,1.9vw,23px)}#cready{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;min-height:34px;align-items:center}#cready span{padding:4px 12px;border-radius:10px}#cready .no{opacity:.45}
 #cside{display:grid;gap:8px;justify-items:center;text-align:center}
 .res{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 2.4em 2em;gap:12px;align-items:center;margin:7px 0;font-size:19px}.res span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .res i{display:block;height:26px;border-radius:8px;background:#0004;overflow:hidden}.res u{display:block;height:100%;background:var(--c);border-radius:8px;transition:width .9s cubic-bezier(.2,.8,.2,1)}.res em{font-style:normal;color:var(--gold)}.res b{text-align:right;font-size:22px}
@@ -59,14 +59,14 @@ select{min-height:44px;border:0;border-radius:12px;background:#6b1e36;padding:0 
 </style></head><body>
 <canvas id="cv"></canvas>
 <div id="hud" hidden><div id="board" hidden></div><div id="tags"></div><div id="shout"></div><div id="top"><div id="time">75</div><div id="chips"></div><button id="pbtn" type="button">Pause</button></div></div>
-<main id="lobby" class="screen"><div><h1>Nissebråk</h1><p class="lead">Korte minispill, én vinner. Skann koden og bruk mobilen som kontroller.</p><p id="phmsg" role="status"></p></div>
+<main id="lobby" class="screen"><div><h1>Nissebråk</h1><p class="lead">Korte minispill, én vinner. Skann koden og bruk mobilen som kontroller. Er dere mange, kan to dele én mobil.</p><p id="phmsg" role="status"></p></div>
 <div class="dock" id="dock"><div id="slots"></div><div class="row">
-<label for="len">Spill <select id="len"><option value="3">3 spill og finale</option><option value="5">5 spill og finale</option><option value="vekk">Bare Ikke vekk nissen</option><option value="stabel">Bare Pakkestabling</option><option value="broyt">Bare Brøytekrigen</option><option value="sno">Bare Snøballkrig</option><option value="tyv">Bare Tyven i stua</option><option value="tegn">Bare Tegn og gjett</option><option value="bloff">Bare Julebløffen</option><option value="pipe">Bare finalen</option></select></label>
+<label for="len">Spill <select id="len"><option value="3">3 spill og finale</option><option value="5">5 spill og finale</option><option value="rally">Bare Nisserally</option><option value="vekk">Bare Ikke vekk nissen</option><option value="stabel">Bare Pakkestabling</option><option value="broyt">Bare Brøytekrigen</option><option value="sno">Bare Snøballkrig</option><option value="tyv">Bare Tyven i stua</option><option value="tegn">Bare Tegn og gjett</option><option value="bloff">Bare Julebløffen</option><option value="pipe">Bare finalen</option></select></label>
 <label for="lvl">Datanisser <select id="lvl"><option value="0">Snille</option><option value="1" selected>Vanlige</option><option value="2">Tøffe</option></select></label>
 <label for="gfx">Grafikk <select id="gfx"><option value="auto">Auto</option><option value="0">Fin</option><option value="1">Middels</option><option value="2">Lett</option></select></label>
 <label for="sun">Lys <select id="sun"><option value="0">Vanlig</option><option value="1">Lyst</option><option value="2">Ekstra lyst</option></select></label>
 <button id="full" type="button">Fullskjerm</button><button class="mute" type="button">Lyd på</button><button id="again" type="button" hidden></button><button id="start" class="go" type="button">Start spillet</button></div><p id="msg" role="status" style="margin:8px 0 0" hidden></p></div></main>
-<section id="card" class="screen" hidden><div class="dock"><div><span id="ck"></span><h2 id="cn"></h2><p id="cr"></p><p id="ch"></p><div id="cready"></div></div><div id="cside"><span id="cp"></span><button id="cgo" class="go" type="button">Start</button><span id="ct"></span></div></div></section>
+<section id="card" class="screen" hidden><div class="dock"><div><span id="ck"></span><b id="ctw" hidden></b><h2 id="cn"></h2><p id="cr"></p><p id="ch"></p><p id="cduo" hidden></p><div id="cready"></div></div><div id="cside"><span id="cp"></span><button id="cgo" class="go" type="button">Start</button><span id="ct"></span></div></div></section>
 <section id="score" class="screen" hidden><div class="dock"><h2 id="st"></h2><div id="srows"></div><div class="row"><button class="home" type="button">Avslutt</button><button id="sn" class="go" type="button">Videre</button></div></div></section>
 <section id="pick" class="screen" hidden><div class="dock"><h2 id="pt"></h2><div id="po"></div></div></section>
 <section id="pall" class="screen" hidden><div class="dock"><h2 id="wt"></h2><ul id="wa"></ul><p id="wp"></p><div class="row"><button id="wn" class="go" type="button">Spill igjen</button></div></div></section>
@@ -76,5 +76,5 @@ select{min-height:44px;border:0;border-radius:12px;background:#6b1e36;padding:0 
 <div id="frame" hidden></div>
 <script>window.BROYT_NET={pre:'nissebrak-',key:'nissebrakKode',...window.BROYT_NET}</script>
 <script src="../lib/three.min.js"></script><script src="../lib/peerjs.min.js"></script><script src="../lib/qrcode.js"></script>
-<script src="nett.js?v=0d68ea8c"></script><script src="core.js?v=0d68ea8c"></script><script src="spill.js?v=0d68ea8c"></script><script src="spill2.js?v=0d68ea8c"></script><script src="ink.js?v=0d68ea8c"></script><script src="spill3.js?v=0d68ea8c"></script><script src="nb.js?v=0d68ea8c"></script>
+<script src="nett.js?v=550b584f"></script><script src="core.js?v=550b584f"></script><script src="spill.js?v=550b584f"></script><script src="spill2.js?v=550b584f"></script><script src="ink.js?v=550b584f"></script><script src="spill3.js?v=550b584f"></script><script src="spill4.js?v=550b584f"></script><script src="nb.js?v=550b584f"></script>
 </body></html>

@@ -33,12 +33,33 @@ const MK=[[0,1],[2,1],[3,1],[5,1],[7,1],[3,1],[7,2],[6,1],[2,1],[6,2],[5,1],[1,1
 const TUNES={jul:{root:523.25,bass:[0,0,0,0,5,0,2,7,0,0,0,0,5,0,7,0],n:[...JB,[4,2],[2,2],[2,2],[4,2],[2,4],[7,4],...JB,[7,2],[7,2],[5,2],[2,2],[0,8]]},
  pynt:{root:587.33,bass:[0,0,7,0,0,0,7,0,7,0,0,7,0,0,5,0],n:[...DH,...DH,[2,3],[4,1],[5,2],[2,2],[4,3],[5,1],[7,2],[2,2],[4,1],[6,1],[7,2],[9,1],[11,1],[12,2],[11,2],[9,2],[7,4],[7,3],[5,1],[4,2],[2,2],[0,2],[2,2],[4,2],[0,2],[9,1],[9,1],[9,1],[9,1],[7,3],[5,1],[4,2],[2,2],[0,4]]},
  snik:{root:246.94,soft:true,bass:[0,0,0,0,0,0,0,0],n:[...MK,...MK]}};
-for(const k in TUNES){const u=TUNES[k];u.at=[];let p=0;for(const[n,l]of u.n){u.at[p]=n;p+=l}u.len=p}
-let tune=null,step=0,nextT=0;const setTune=n=>{if(TUNES[n]!==tune){tune=TUNES[n]||null;step=0;nextT=0}};
-function playMusic(speed=1){if(ac?.state!=='running'||mute||!tune||document.hidden)return;const now=ac.currentTime,u=tune,e=(u.soft?.2:.15)/speed;if(nextT<now)nextT=now+.05;
- while(nextT<now+.15){const s=step%u.len,n=u.at[s];if(n!==undefined){const f=u.root*2**(n/12);if(u.soft){tone(f,nextT,.16,'triangle',.7,0,music);tone(f*2,nextT,.1,'square',.06,0,music)}else{tone(f,nextT,.5,'triangle',.5,0,music);tone(f*2,nextT,.7,'sine',.2,0,music);tone(f*3.01,nextT,.2,'sine',.08,0,music)}}
- if(!u.soft&&s%2===0)hiss(nextT,.05,s%4?.12:.28,8000,'highpass',music);if(s%4===0){const b=u.root/(u.soft?2:4)*2**((u.bass[(s>>3)%u.bass.length])/12);tone(s%8?b*1.5:b,nextT,.26,'triangle',.45,0,music)}
- step++;nextT+=e}}
+for(const k in TUNES)Object.assign(TUNES[k],{e:k==='snik'?.2:.15,beat:4,cl:8,up:0,h:k==='snik'?0:2});
+/* Old songs, all melodies out of copyright. Written as notes with a length after the dash (no length = 1), r = rest.
+   e = seconds per unit, beat and cl = units per beat and per chord, up = units before the first bar, h = units between the bells */
+const SONGS={
+ laaven:{e:.19,beat:2,cl:4,up:1,h:2,ch:'D D D D A A D D D D D D A A D D G C G E A D G G G C G E A D G G',n:'A3 D4 C#4 D4 E4 F#4 E4 F#4 G4 B4-2 A4-2 A4-3 F#4 A4-2 G4-2 G4-3 E4 G4-2 F#4-2 F#4-2 r A3 D4 C#4 D4 E4 F#4 E4 F#4 G4 B4-2 A4-2 A4-3 F#4 A4-2 G4-2 G4 C#4 C#4 C#4 D4-2 F#4-2 D4-2 D4-2 B4 A4 G4 F#4 A4 G4 F#4 E4 D4-4 B3-2 D4 D4 C4-4 A3-2 E4 E4 D4-4 B3-2 D4-2 B4 A4 G4 F#4 A4 G4 F#4 E4 D4-4 B3-2 D4 D4 E4-2 A4-2 G4 F#4 E4 F#4 G4-2 r-5'},
+ busk:{e:.13,beat:4,cl:8,up:0,h:2,ch:'G G D G G G D G',n:'D5-2 D5 E5 D5-2 D5 E5 D5-2 D5 C5 B4-4 C5-2 C5 B4 A4-4 D5-2 D5 C5 B4-4 D5-2 D5 E5 D5-2 D5 E5 D5-2 D5 C5 B4-4 C5-2 A4-2 D5-2 F#4-2 A4-4 G4-4'},
+ igjen:{e:.125,beat:4,cl:12,up:0,h:2,ch:'A A A A D A E A',n:'A4-2 A4 G#4 A4-2 E4-2 C#4-2 E4-2 A4-2 A4 G#4 A4-2 E4-2 C#4-2 E4-2 A4-3 G#4 A4-2 B4-2 C#5-2 D5-2 E5-4 E5-8 D5-2 D5 D5 F#5-2 D5-2 D5-2 D5-2 C#5-2 C#5 C#5 E5-2 C#5-2 C#5-2 C#5-2 B4-3 B4 D5-2 B4-2 A4-2 G#4-2 B4-4 A4-8'},
+ ojul:{e:.125,beat:4,cl:8,up:2,h:4,ch:'C C F C C C G C C C F C C C G C G C G C G C C C G G G C G C',n:(a=>`${a} ${a} C5-2 B4-2 B4 C5 D5-2 B4-2 G4-4 C5-4 B4-2 C5-2 D5-2 B4-2 G4-4 C5-4 B4-4 A4-4 G4-4 F4-4 E4-4 D4-4 C4-4 E4-4 D4-2 E4-2 F4-2 A4-2 G4-4 F4-2 B3-2 D4-8 C4-4 E4-4 D4-4 D4-4 C4-6`)('C4-2 G4-4 G4-2 G4-2 E4-4 C4-2 C4-2 A4-4 A4-2 A4-2 G4-6 G4-2 C5-4 G4-2 F4-2 E4-4 G4-2 E4-2 D4-8 C4-6')},
+ gronne:{e:.12,beat:6,cl:6,up:2,h:2,ch:'D# D# A# D# D# D# A# A# D# D# F F F A# F A# G# G# A# D# G# A# D# D#',n:'A#4-2 G4-4 D#4-2 G4-3 F4 D#4-2 F4-4 C5-2 A#4-4 A#4-2 G4-4 D#4-2 G4-3 F4 D#4-2 F4-4 C5-2 C5-2 A#4-2 G#4-2 G4-4 A#4-2 D#5-2 D5-2 A#4-2 C5-4 A4-2 F4-4 A#4-2 C5-4 D5-2 C5-2 A#4-2 A#4-2 C5-2 F5-2 D5-2 C5-2 A#4-2 A#4-2 D#5-4 D5-2 C5-3 A#4 G#4-2 D5-4 C5-2 A#4-3 G#4 G4-2 C5-6 D5-6 D#5-10'},
+ glad:{e:.13,beat:6,cl:6,up:2,h:2,ch:'G G D D D D G G G G D A G D G G',n:'D4-2 G4-4 G4-2 B4-3 A4 G4-2 F#4-4 G4-2 A4-4 D4-2 A4-4 B4-2 C5-3 B4 A4-2 B4-10 D4-2 G4-4 G4-2 B4-3 A4 G4-2 F#4-4 E4-2 C5-4 A4-2 G4-4 G4-2 F#4-3 E4 F#4-2 G4-10'},
+ lys:{e:.25,beat:2,cl:4,up:0,h:0,ch:'G G G C C A D D G G G C D D G G',n:'D4-2 B4-2 B4-2 A4-2 A4-2 G4-2 E4-2 D4-2 r D4 E4-2 E4-2 A4-2 F#4-2 D4-6 D4-2 D5-2 D5-2 C5-2 C5-2 B4-2 G4-2 E4-2 r E4 F#4-2 F#4-2 A4-2 A4-2 G4-6'},
+ barn:{e:.22,beat:2,cl:4,up:2,h:2,ch:'G G G G G D G G G D D C C G G G C D G G',n:'D4-2 G4-2 D4-2 G4-2 A4-2 B4 C5 B4 A4 G4-4 D5-4 C5-4 B4-6 C5-2 B4-2 A4-2 G4-2 F#4-2 A4-2 G4-2 E4-6 D4-2 G4-2 A4-2 B4-6 B4-2 G4-4 F#4-4 G4-6'},
+ glade:{e:.17,beat:6,cl:6,up:0,h:0,ch:'C C C C G G C C F F C C F F C C G G C C C G C C',n:'G4-3 A4 G4-2 E4-6 G4-3 A4 G4-2 E4-6 D5-4 D5-2 B4-6 C5-4 C5-2 G4-6 A4-4 A4-2 C5-3 B4 A4-2 G4-3 A4 G4-2 E4-6 A4-4 A4-2 C5-3 B4 A4-2 G4-3 A4 G4-2 E4-6 D5-4 D5-2 F5-3 D5 B4-2 C5-6 E5-6 C5-2 G4-2 E4-2 G4-3 F4 D4-2 C4-12'},
+ deilig:{e:.29,beat:2,cl:4,up:0,h:0,ch:'E E B E E E B E E A E A B E B B E E E A B B B E E E E B E E',n:'E4-4 E4-2 E4-2 F#4-2 D#4-2 E4-4 G#4-3 G#4 G#4-2 G#4-2 A4-2 F#4-2 G#4-4 B4-4 E5-2 C#5-2 B4-4 A4-2 G#4-2 A4-4 G#4-4 F#4-8 B4-4 C#5-2 B4-2 B4-2 G#4-2 A4-4 A4-4 B4-2 A4-2 A4-2 F#4-2 G#4-2 G#4-2 G#4-2 G#4-2 B4-3 A4 G#4-4 F#4-4 E4-8'}};
+const PC='C C# D D# E F F# G G# A A# B'.split(' '),TITLE={laaven:'På låven sitter nissen',busk:'Så går vi rundt om en enebærbusk',igjen:'Nå er det jul igjen',ojul:'O jul med din glede',gronne:'Du grønne, glitrende tre',glad:'Jeg er så glad hver julekveld',lys:'Nå tennes tusen julelys',barn:'Et barn er født i Betlehem',glade:'Glade jul',deilig:'Deilig er jorden',jul:'Jingle Bells',pynt:'Deck the Halls'};
+for(const k in SONGS){const u=TUNES[k]=SONGS[k];u.root=261.63;u.n=u.n.split(' ').map(w=>{const[t,l]=w.split('-');return[t==='r'?null:PC.indexOf(t.slice(0,-1))+12*(t.slice(-1)-4),+l||1]});u.bass=u.ch.split(' ').map(c=>{const p=PC.indexOf(c);return p>7?p-12:p});u.low=true}
+for(const k in TUNES){const u=TUNES[k];u.at=[];let p=0;for(const[n,l]of u.n){if(n!==null)u.at[p]=[n,l];p+=l}u.len=p}
+/* 'mix' goes through the lively songs in a new order every time, short ones twice. Everything else repeats */
+let tune=null,step=0,nextT=0,mix=null,rep=0;
+const LIVELY=['jul','pynt','laaven','busk','igjen','ojul','gronne','glad','barn','lys'];let queue=[];
+const nextSong=()=>{if(!queue.length){queue=LIVELY.map(k=>[Math.random(),k]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]);if(queue[0]===mix)queue.push(queue.shift())}mix=queue.shift();tune=TUNES[mix];step=nextT=0;rep=tune.len*tune.e<15?2:1};
+const setTune=n=>{if(n==='mix'){if(!mix)nextSong();return}mix=null;if(TUNES[n]!==tune){tune=TUNES[n]||null;step=0;nextT=0}};
+function playMusic(speed=1){if(ac?.state!=='running'||mute||!tune||document.hidden)return;const now=ac.currentTime;if(nextT<now)nextT=now+.05;
+ while(nextT<now+.15){const u=tune,e=u.e/speed,s=step%u.len,n=u.at[s],soft=u.soft;if(n!==undefined){const f=u.root*2**(n[0]/12)*(u.low?2:1),l=Math.max(.45,Math.min(1.6,n[1]*e*1.3));if(soft){tone(f,nextT,.16,'triangle',.7,0,music);tone(f*2,nextT,.1,'square',.06,0,music)}else{tone(f,nextT,l,'triangle',.5,0,music);tone(f*2,nextT,l*1.3,'sine',.2,0,music);tone(f*3.01,nextT,.2,'sine',.08,0,music)}}
+ {const q=(s-u.up+u.len)%u.len;if(u.h&&q%u.h===0)hiss(nextT,.05,q%u.beat?.12:.28,8000,'highpass',music);if(q%u.beat===0){const b=u.root/(soft||u.low?2:4)*2**((u.bass[Math.floor(q/u.cl)%u.bass.length])/12);tone(q%u.cl?b*1.5:b,nextT,.26,'triangle',.45,0,music)}}
+ step++;nextT+=e;if(mix&&step>=u.len*rep){nextT+=e*2;nextSongKeep()}}}
+const nextSongKeep=()=>{const t=nextT;nextSong();nextT=t};
 
 /* ---------- renderer ---------- */
 const cv=document.getElementById('cv'),R=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
@@ -144,4 +165,4 @@ if(flakes.visible){for(let i=0;i<FN;i++){fp[i*3+1]-=dt*(1.6+i%5*.35);fp[i*3]+=Ma
 const k=1-Math.exp(-dt*3.2);cPos.lerp(wPos,k);cAt.lerp(wAt,k);cam.position.copy(cPos);if(shake>0){shake-=dt;if(!calm){cam.position.x+=rnd(-1,1)*shake*.5;cam.position.y+=rnd(-1,1)*shake*.5}}cam.lookAt(cAt);R.render(sc,cam)}
 function trash(g){sc.remove(g);const keep=new Set(Object.values(M).concat(bulbs,blobM));g.traverse(o=>{o.geometry?.dispose?.();if(o.isInstancedMesh)o.dispose();if(o.material&&!keep.has(o.material)){if(o.material.map&&o.material.map!==soft)o.material.map.dispose();o.material.dispose()}})}
 const outdoors=v=>{village.visible=sky.visible=flakes.visible=v};
-return{T,TAU,rnd,clamp,lerp,pick,calm,COL,hex,audio,setMute,sfx,setTune,playMusic,ctx:()=>ac,R,sc,cam,sun,hemi,M,blobM,mat,glow,add,sph,cyl,box,cone,rbox,group,weld,canvasTex,halo,blob,label,nisse,pose,tree,star,crown,gift,spark,burst,PARTY,aim,kick,project,gfx,quality,measure,render,trash,outdoors,games:{}}})();
+return{T,TAU,rnd,clamp,lerp,pick,calm,COL,hex,audio,setMute,sfx,setTune,nextSong,playMusic,TUNES,song:()=>TITLE[mix]||'',ctx:()=>ac,R,sc,cam,sun,hemi,M,blobM,mat,glow,add,sph,cyl,box,cone,rbox,group,weld,canvasTex,halo,blob,label,nisse,pose,tree,star,crown,gift,spark,burst,PARTY,aim,kick,project,gfx,quality,measure,render,trash,outdoors,games:{}}})();

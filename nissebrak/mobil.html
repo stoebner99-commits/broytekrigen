@@ -24,7 +24,7 @@ input{min-height:58px;background:#fff;color:#221018;font-size:20px;text-align:ce
 @media(orientation:landscape) and (max-height:520px){#msg{min-height:0;padding:6px 14px;font-size:20px}header{padding:4px 14px}header button{min-height:38px}#paint{flex-direction:row}#tools{width:210px;grid-template-columns:repeat(3,1fr);align-content:center}#go{min-height:46px;font-size:19px;margin-bottom:8px}form{gap:8px}h1{font-size:28px}#opts{grid-template-columns:1fr 1fr}}
 </style></head><body>
 <header><b id="name">Nissebråk</b><button id="quit" type="button" hidden>Avslutt</button></header>
-<form id="form"><h1>Bli med</h1><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="Kode" aria-label="Kode fra storskjermen"><input id="nick" maxlength="12" autocomplete="off" placeholder="Navnet ditt" aria-label="Navnet ditt"><button class="go">Bli med</button></form>
+<form id="form"><h1>Bli med</h1><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="Kode" aria-label="Kode fra storskjermen"><input id="nick" maxlength="12" autocomplete="off" placeholder="Navnet ditt" aria-label="Navnet ditt"><input id="nick2" maxlength="12" autocomplete="off" placeholder="Deler dere? Navn nr. 2" aria-label="Navnet på den du deler mobilen med"><button class="go">Bli med</button></form>
 <div id="msg" role="status" hidden></div>
 <button id="big" type="button" hidden></button>
 <div id="keys" hidden><button type="button" id="L" aria-label="Sving til venstre"><svg viewBox="0 0 10 10"><path d="M7 1v8L1.500 5z"/></svg></button><button type="button" id="R" aria-label="Sving til høyre"><svg viewBox="0 0 10 10"><path d="M3 1v8l5.500-4z"/></svg></button></div>
@@ -33,15 +33,15 @@ input{min-height:58px;background:#fff;color:#221018;font-size:20px;text-align:ce
 <div id="write" hidden><input id="lie" maxlength="32" autocomplete="off" autocapitalize="off" placeholder="Løgnen din" aria-label="Løgnen din"><button type="button" class="go" id="tellit">Send</button><button type="button" id="idea">Gi meg et forslag</button></div>
 <div id="opts" hidden></div><button id="go" class="go" type="button" hidden></button>
 <script>window.BROYT_NET={pre:'nissebrak-',key:'nissebrakKode',...window.BROYT_NET}</script>
-<script src="../lib/peerjs.min.js"></script><script src="nett.js?v=0d68ea8c"></script><script src="ink.js?v=0d68ea8c"></script>
+<script src="../lib/peerjs.min.js"></script><script src="nett.js?v=550b584f"></script><script src="ink.js?v=550b584f"></script>
 <script>{
 const $=i=>document.getElementById(i),COL=['#c9282a','#127a3b','#2460cc','#b87a00'];
 const store=(s,k,v)=>{try{if(v===undefined)return s.getItem(k)||'';s.setItem(k,v)}catch(e){return''}};
 let id=store(sessionStorage,'nbPad');if(!id){id=Math.random().toString(36).slice(2,12);store(sessionStorage,'nbPad',id)}
 let net=null,scr=null,me='',state='',my={a:0,c:0,s:0,x:0,y:0,k:0,v:''},l=0,r=0,vib=-1,mode='',oid='',lock=null;
-const fromHash=()=>{const c=location.hash.slice(1).toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);$('code').value=c;$('code').hidden=c.length===4};fromHash();addEventListener('hashchange',()=>{if(!net)fromHash()});$('nick').value=store(localStorage,'broytNick');
+const fromHash=()=>{const c=location.hash.slice(1).toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);$('code').value=c;$('code').hidden=c.length===4};fromHash();addEventListener('hashchange',()=>{if(!net)fromHash()});$('nick').value=store(localStorage,'broytNick');$('nick2').value=store(localStorage,'nbNick2');
 const send=()=>net?.send({role:'pad',id,...my}),awake=()=>{try{navigator.wakeLock?.request('screen').then(x=>lock=x,()=>{})}catch(e){}};
-$('form').onsubmit=e=>{e.preventDefault();const code=$('code').value.toUpperCase().trim();if(!/^[A-Z]{4}$/.test(code)){$('code').hidden=false;$('code').focus();return}my={...my,name:$('nick').value.trim().slice(0,12),t:Date.now(),a:0,s:0,x:0,y:0};store(localStorage,'broytNick',my.name);document.activeElement?.blur();awake();
+$('form').onsubmit=e=>{e.preventDefault();const code=$('code').value.toUpperCase().trim();if(!/^[A-Z]{4}$/.test(code)){$('code').hidden=false;$('code').focus();return}const n1=$('nick').value.trim().slice(0,12),n2=$('nick2').value.trim().slice(0,12);store(localStorage,'nbNick2',n2);my={...my,name:n1&&n2?n1+' og '+n2:n1||n2,t:Date.now(),a:0,s:0,x:0,y:0};store(localStorage,'broytNick',n1);document.activeElement?.blur();awake();
 net=BroytNet.join(code,{state(s){state=s;scr=null;draw()},data(d,m){scr=d;me=m;state='';draw()}});send();draw()};
 function free(){l=r=0;center();if(my.a||my.s||my.x||my.y){my.a=my.s=my.x=my.y=0;send()}for(const i of['L','R','big','act'])$(i).classList.remove('on')}
 function draw(){const seat=scr&&Array.isArray(scr.seats)?scr.seats.indexOf(me):-1,on=seat>=0,u=on&&scr.me?.[seat]||{},m=on?u.m:'';
