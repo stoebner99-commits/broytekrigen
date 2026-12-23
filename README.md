@@ -10,7 +10,7 @@ Spillet er en ren statisk side. `index.html` og `game.js` er spillet, `mobil.htm
 
 ## Nissebråk
 
-Elleve korte julespill for to til fire (eller lag på to), med mobilen som kontroller.
+Ti korte julespill for to til fire (eller lag på to), med mobilen som kontroller.
 
 **Spill:** https://stoebner99-commits.github.io/broytekrigen/nissebrak/
 

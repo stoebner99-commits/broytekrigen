@@ -164,5 +164,5 @@ for(let i=0;i<PN;i++){const l=pv[i*4+3];if(l<=0)continue;pv[i*4+3]=l-dt;if(l-dt<
 if(flakes.visible){for(let i=0;i<FN;i++){fp[i*3+1]-=dt*(1.6+i%5*.35);fp[i*3]+=Math.sin(t+i)*dt*.6;if(fp[i*3+1]<0)fp[i*3+1]=28}fgeo.attributes.position.needsUpdate=true}
 const k=1-Math.exp(-dt*3.2);cPos.lerp(wPos,k);cAt.lerp(wAt,k);cam.position.copy(cPos);if(shake>0){shake-=dt;if(!calm){cam.position.x+=rnd(-1,1)*shake*.5;cam.position.y+=rnd(-1,1)*shake*.5}}cam.lookAt(cAt);R.render(sc,cam)}
 function trash(g){sc.remove(g);const keep=new Set(Object.values(M).concat(bulbs,blobM));g.traverse(o=>{o.geometry?.dispose?.();if(o.isInstancedMesh)o.dispose();if(o.material&&!keep.has(o.material)){if(o.material.map&&o.material.map!==soft)o.material.map.dispose();o.material.dispose()}})}
-const outdoors=v=>{village.visible=sky.visible=flakes.visible=v};
+const outdoors=(v,town=v)=>{village.visible=town;sky.visible=flakes.visible=v};
 return{T,TAU,rnd,clamp,lerp,pick,calm,COL,hex,audio,setMute,sfx,setTune,nextSong,playMusic,TUNES,song:()=>TITLE[mix]||'',ctx:()=>ac,R,sc,cam,sun,hemi,M,blobM,mat,glow,add,sph,cyl,box,cone,rbox,group,weld,canvasTex,halo,blob,label,nisse,pose,tree,star,crown,gift,spark,burst,PARTY,aim,kick,project,gfx,quality,measure,render,trash,outdoors,games:{}}})();

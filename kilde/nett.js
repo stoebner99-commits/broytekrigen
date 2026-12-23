@@ -21,12 +21,12 @@ const ready=()=>{if(done)return;done=true;
 // a locked phone goes quiet without closing: let a computer gnome take over until it speaks again
 setInterval(()=>{const now=Date.now();let ch=false;for(const p of pads.values())if(p.on&&now-p.seen>4000){p.on=false;ch=true}tellAll();if(ch)fire()},1000);
 ok({code,peers:snap,onPeers:f=>{subs.push(f);fire()},onConnection(){},presence:async patch=>{mine={...mine};for(const k in patch)if(patch[k]===null)delete mine[k];else mine[k]=patch[k];tellAll()}})};
-let peer;const direct=()=>{let old=false;const again=()=>{if(old)return;old=true;P.destroy();setTimeout(direct,3000)},P=peer=new Peer(PRE+code,{...CFG.peer});
+let peer;const direct=()=>{let old=false;const again=()=>{if(old)return;old=true;P.destroy();setTimeout(direct,done?3000:1200)},P=peer=new Peer(PRE+code,{...CFG.peer});
 P.on('open',ready);P.on('connection',c=>{if(conns.size>=20)return c.close();c.on('open',()=>{conns.add(c);tellAll()});c.on('data',m=>hear(m));const x=()=>conns.delete(c);c.on('close',x);c.on('error',x)});
 // losing the introduction service does not cut phones that are already connected
 P.on('disconnected',()=>{setTimeout(()=>{if(!old&&!P.destroyed&&P.disconnected)try{P.reconnect()}catch(e){}},2000)});
-P.on('error',e=>{// the code is in use, as when the game is open in another tab: take a new one after a while
-if(e?.type==='unavailable-id'&&!done&&++taken>4){code=newCode();taken=0}if(!conns.size)again()})};
+P.on('error',e=>{// the code is in use, as when the game is open in another tab: try once more, then take a new one, so nobody waits for the QR code
+if(e?.type==='unavailable-id'&&!done&&++taken>1){code=newCode();taken=0}if(!conns.size)again()})};
 try{direct()}catch(e){}
 addEventListener('pagehide',()=>{peer?.destroy()})})}
 
