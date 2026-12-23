@@ -6,4 +6,4 @@ old=true;await p.goto(`http://127.0.0.1:${PORT}/nissebrak/`);await p.waitForFunc
 
 
 const open=(n)=>ev(`NB.shell.cfg.modes.fill('bot');NB.S.P=[0,1,2,3].slice(0,${n}).map(i=>({i,name:['Mormor','Per','Kari','Ola'][i],pts:3}));NB.S.stat=[];NB.S.single='tak';NB.S.round=0;NB.S.rounds=1;NB.S.twist=[];NB.shell.openGame('tak');0`);
-await p.addStyleTag({content:'#top,.pop,#shout{display:none!important}'});await open(4);await ev('NB.shell.begin();NB.S.count=.05');await w(500);await ev('for(let n=0;n<60*8;n++)NB.S.g.step(1/60)');await w(400);await p.screenshot({path:'m_tak.png'});process.exit(0)})()
+await p.addStyleTag({content:'#top,.pop,#shout{display:none!important}'});await open(4);await ev('NB.shell.begin();NB.S.count=.05');await w(500);await ev('for(let n=0;n<60*4;n++)NB.S.g.step(1/60)');await w(400);await p.screenshot({path:'m_tak.png'});process.exit(0)})()
