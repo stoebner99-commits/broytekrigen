@@ -24,7 +24,8 @@ const FX={
  fall:t=>{tone(900,t,.9,'triangle',.35,120);hiss(t+.85,.4,.5,1000,'lowpass')},
  win:t=>run([523,659,784,1047,784,1047,1319],t,.11,.5,'triangle',.34),end:t=>run([784,988,1175,1568],t,.12,.6,'triangle',.35),
  drum:t=>{for(let i=0;i<22;i++)hiss(t+i*.07,.06,.06+i*.012,500,'lowpass')}};
-const sfx=n=>{if(ac&&!mute)FX[n]?.(ac.currentTime)};
+// without a click on this computer the browser keeps sound off. Then queue nothing, or it would all play at once later
+const sfx=n=>{if(ac?.state==='running'&&!mute)FX[n]?.(ac.currentTime)};
 /* tunes, all out of copyright: Jingle Bells (Pierpont 1857), Deck the Halls (trad.), In the Hall of the Mountain King (Grieg 1875).
    [semitones from the root, eighths] */
 const JB=[[4,2],[4,2],[4,4],[4,2],[4,2],[4,4],[4,2],[7,2],[0,3],[2,1],[4,8],[5,2],[5,2],[5,3],[5,1],[5,2],[4,2],[4,2],[4,1],[4,1]],DH=[[7,3],[5,1],[4,2],[2,2],[0,2],[2,2],[4,2],[0,2],[2,1],[4,1],[5,1],[2,1],[4,3],[2,1],[0,2],[-1,2],[0,4]];
@@ -34,7 +35,7 @@ const TUNES={jul:{root:523.25,bass:[0,0,0,0,5,0,2,7,0,0,0,0,5,0,7,0],n:[...JB,[4
  snik:{root:246.94,soft:true,bass:[0,0,0,0,0,0,0,0],n:[...MK,...MK]}};
 for(const k in TUNES){const u=TUNES[k];u.at=[];let p=0;for(const[n,l]of u.n){u.at[p]=n;p+=l}u.len=p}
 let tune=null,step=0,nextT=0;const setTune=n=>{if(TUNES[n]!==tune){tune=TUNES[n]||null;step=0;nextT=0}};
-function playMusic(speed=1){if(!ac||mute||!tune||document.hidden)return;const now=ac.currentTime,u=tune,e=(u.soft?.2:.15)/speed;if(nextT<now)nextT=now+.05;
+function playMusic(speed=1){if(ac?.state!=='running'||mute||!tune||document.hidden)return;const now=ac.currentTime,u=tune,e=(u.soft?.2:.15)/speed;if(nextT<now)nextT=now+.05;
  while(nextT<now+.15){const s=step%u.len,n=u.at[s];if(n!==undefined){const f=u.root*2**(n/12);if(u.soft){tone(f,nextT,.16,'triangle',.7,0,music);tone(f*2,nextT,.1,'square',.06,0,music)}else{tone(f,nextT,.5,'triangle',.5,0,music);tone(f*2,nextT,.7,'sine',.2,0,music);tone(f*3.01,nextT,.2,'sine',.08,0,music)}}
  if(!u.soft&&s%2===0)hiss(nextT,.05,s%4?.12:.28,8000,'highpass',music);if(s%4===0){const b=u.root/(u.soft?2:4)*2**((u.bass[(s>>3)%u.bass.length])/12);tone(s%8?b*1.5:b,nextT,.26,'triangle',.45,0,music)}
  step++;nextT+=e}}

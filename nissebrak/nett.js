@@ -10,7 +10,7 @@ const okMsg=d=>d&&typeof d==='object'&&!Array.isArray(d)&&JSON.stringify(d).leng
 // the same code every time on this computer, so a QR code stays valid between evenings
 function myCode(){let c='';try{c=localStorage.getItem(KEY)||''}catch(e){}if(!/^[A-Z]{4}$/.test(c)){c=newCode();try{localStorage.setItem(KEY,c)}catch(e){}}return c}
 
-function host(){return new Promise(ok=>{const code=myCode(),me=uid(),pads=new Map(),subs=[],conns=new Set();let mine={},n=Date.now(),done=false;
+function host(){return new Promise(ok=>{let code=myCode(),taken=0;const me=uid(),pads=new Map(),subs=[],conns=new Set();let mine={},n=Date.now(),done=false;
 const snap=()=>[{peer:'host',presence:mine,sameTab:true,kind:'viewer'},...[...pads].filter(([,p])=>p.on).map(([id,p])=>({peer:id,presence:p.data,sameTab:false,kind:'viewer'}))];
 const fire=()=>{const peers=snap();for(const f of subs)f({peers})};
 const tellAll=()=>{const d={h:me,n:++n,d:mine};for(const c of conns)if(c.open)c.send(d);};
@@ -25,7 +25,8 @@ let peer;const direct=()=>{let old=false;const again=()=>{if(old)return;old=true
 P.on('open',ready);P.on('connection',c=>{if(conns.size>=20)return c.close();c.on('open',()=>{conns.add(c);tellAll()});c.on('data',m=>hear(m));const x=()=>conns.delete(c);c.on('close',x);c.on('error',x)});
 // losing the introduction service does not cut phones that are already connected
 P.on('disconnected',()=>{setTimeout(()=>{if(!old&&!P.destroyed&&P.disconnected)try{P.reconnect()}catch(e){}},2000)});
-P.on('error',()=>{if(!conns.size)again()})};
+P.on('error',e=>{// the code is in use, as when the game is open in another tab: take a new one after a while
+if(e?.type==='unavailable-id'&&!done&&++taken>4){code=newCode();taken=0}if(!conns.size)again()})};
 try{direct()}catch(e){}
 addEventListener('pagehide',()=>{peer?.destroy()})})}
 
