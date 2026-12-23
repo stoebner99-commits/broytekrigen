@@ -18,6 +18,8 @@ input{min-height:58px;background:#fff;color:#221018;font-size:20px;text-align:ce
 #big{flex:1;margin:10px;font-size:clamp(30px,10vw,54px);line-height:1.1;border:6px solid #fff6}#big.on{transform:scale(.98)}
 #play{flex:1;min-height:0;display:grid;grid-template-columns:1.15fr 1fr;gap:10px;padding:10px}#stick,#act{border-radius:26px;background:#fff3;touch-action:none;min-height:0;position:relative;display:grid;place-items:center}#act{font-size:clamp(22px,7vw,36px);line-height:1.1;font-family:"Titan One","Arial Black",sans-serif;font-weight:400;border:5px solid #fff6;padding:0 8px;overflow-wrap:anywhere}#act.on{background:#fff8}#ring{position:absolute;left:50%;top:50%;width:136px;height:136px;margin:-68px;border-radius:50%;border:4px solid #fff7;pointer-events:none}#knob{position:absolute;inset:31px;border-radius:50%;background:#fff}
 #opts{flex:1;display:grid;gap:14px;padding:14px;align-content:center}#opts button{min-height:clamp(54px,11vh,92px);font-size:clamp(19px,5.6vw,24px);line-height:1.15;padding:6px 14px;white-space:normal}#opts{overflow:auto}
+#pynt{margin:0 14px 12px}#hei{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin:0 14px 14px}#hei button{font-size:30px;padding:0;min-height:58px}
+body.frys{background:#e4f4ff;color:#0b2a55}body.frys #msg{font-size:44px}body.frys #stick,body.frys #act{background:#0b2a5526;border-color:#0b2a5566}body.frys #knob{background:#0b2a55}
 #go{margin:0 14px 16px}button:focus-visible,input:focus-visible{outline:3px solid #ffd45e;outline-offset:2px}
 @media(orientation:landscape) and (max-height:520px){#msg{min-height:0;padding:6px 14px;font-size:20px}header{padding:4px 14px}header button{min-height:38px}</style></head><body>
 <header><b id="name">Nissebråk</b><button id="quit" type="button" hidden>Avslutt</button></header>
@@ -26,14 +28,14 @@ input{min-height:58px;background:#fff;color:#221018;font-size:20px;text-align:ce
 <button id="big" type="button" hidden></button>
 <div id="keys" hidden><button type="button" id="L" aria-label="Sving til venstre"><svg viewBox="0 0 10 10"><path d="M7 1v8L1.500 5z"/></svg></button><button type="button" id="R" aria-label="Sving til høyre"><svg viewBox="0 0 10 10"><path d="M3 1v8l5.500-4z"/></svg></button></div>
 <div id="play" hidden><div id="stick" role="application" aria-label="Styrespak"><div id="ring"><div id="knob"></div></div></div><button type="button" id="act"></button></div>
-<div id="opts" hidden></div><button id="go" class="go" type="button" hidden></button>
+<div id="opts" hidden></div><button id="pynt" type="button" hidden></button><div id="hei" hidden></div><button id="go" class="go" type="button" hidden></button>
 <script>window.BROYT_NET={pre:'nissebrak-',key:'nissebrakKode',...window.BROYT_NET}</script>
-<script src="../lib/peerjs.min.js"></script><script src="nett.js?v=4c102196"></script>
+<script src="../lib/peerjs.min.js"></script><script src="nett.js?v=4294a2e3"></script>
 <script>{
 const $=i=>document.getElementById(i),COL=['#c9282a','#127a3b','#2460cc','#b87a00'];
 const store=(s,k,v)=>{try{if(v===undefined)return s.getItem(k)||'';s.setItem(k,v)}catch(e){return''}};
 let id=store(sessionStorage,'nbPad');if(!id){id=Math.random().toString(36).slice(2,12);store(sessionStorage,'nbPad',id)}
-let net=null,scr=null,me='',state='',my={a:0,c:0,s:0,x:0,y:0,k:0,v:''},l=0,r=0,vib=-1,mode='',oid='',lock=null;
+let net=null,scr=null,me='',state='',my={a:0,c:0,s:0,x:0,y:0,k:0,v:'',e:0,ek:0,p:0},l=0,r=0,vib=-1,mode='',oid='',lock=null;
 const fromHash=()=>{const c=location.hash.slice(1).toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);$('code').value=c;$('code').hidden=c.length===4};fromHash();addEventListener('hashchange',()=>{if(!net)fromHash()});$('nick').value=store(localStorage,'broytNick');$('nick2').value=store(localStorage,'nbNick2');
 const send=()=>net?.send({role:'pad',id,...my}),awake=()=>{try{navigator.wakeLock?.request('screen').then(x=>lock=x,()=>{})}catch(e){}};
 $('form').onsubmit=e=>{e.preventDefault();const code=$('code').value.toUpperCase().trim();if(!/^[A-Z]{4}$/.test(code)){$('code').hidden=false;$('code').focus();return}const n1=$('nick').value.trim().slice(0,12),n2=$('nick2').value.trim().slice(0,12);store(localStorage,'nbNick2',n2);my={...my,name:n1&&n2?n1+' og '+n2:n1||n2,t:Date.now(),a:0,s:0,x:0,y:0};store(localStorage,'broytNick',n1);document.activeElement?.blur();awake();
@@ -41,7 +43,7 @@ net=BroytNet.join(code,{state(s){state=s;scr=null;draw()},data(d,m){scr=d;me=m;s
 function free(){l=r=0;center();if(my.a||my.s||my.x||my.y){my.a=my.s=my.x=my.y=0;send()}for(const i of['L','R','big','act'])$(i).classList.remove('on')}
 function draw(){const seat=scr&&Array.isArray(scr.seats)?scr.seats.indexOf(me):-1,on=seat>=0,u=on&&scr.me?.[seat]||{},m=on?u.m:'';
 $('form').hidden=!!net;$('msg').hidden=$('quit').hidden=!net;$('name').textContent=net&&my.name||'Nissebråk';document.body.style.setProperty('--pc',on?COL[seat]:'#4a1024');if(m!==mode){mode=m;free()}
-$('big').hidden=m!=='knapp';$('keys').hidden=m!=='styr';$('play').hidden=m!=='spak';$('opts').hidden=m!=='velg';$('go').hidden=!u.k;if(!net)return;
+$('big').hidden=m!=='knapp';$('keys').hidden=m!=='styr';$('play').hidden=m!=='spak';$('opts').hidden=m!=='velg';$('go').hidden=!u.k;document.body.classList.toggle('frys',!!u.f);$('pynt').hidden=!u.p;if(u.p){$('pynt').textContent='Pynt: '+u.p+' (trykk for å bytte)';looks=u.pn||1}$('hei').hidden=!u.r;if(u.r&&$('hei').dataset.r!==u.r){$('hei').dataset.r=u.r;$('hei').textContent='';u.r.split(' ').forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>{my.ek=i;my.e++;send()};$('hei').append(b)})}if(!net)return;
 $('msg').className=m==='vent'||!on?'mid':'';$('msg').textContent=state==='ukjent'?'Finner ikke skjermen. Sjekk koden, eller skann på nytt.':state==='nett'?'Får ikke kontakt med nettet. Prøver igjen …':state==='borte'?'Mistet kontakten. Prøver igjen …':!scr?'Kobler til …':!on?'Det er ingen ledig plass nå. Du kommer med når noen går ut.':u.t||'';
 if($('big').textContent!==(u.l||''))$('big').textContent=u.l||'';if($('act').textContent!==(u.l||''))$('act').textContent=u.l||'';if(u.k)$('go').textContent=u.k;
 if(m==='velg'&&oid!==u.id){oid=u.id;$('opts').textContent='';(u.o||[]).forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.className='go';b.textContent=t;b.onclick=()=>{my.v=u.id+':'+i;send()};$('opts').append(b)})}
@@ -56,5 +58,6 @@ s.onpointermove=e=>{if(e.pointerId!==pid)return;let x=e.clientX-ox,y=e.clientY-o
 const end=e=>{if(e.pointerId!==pid)return;pid=null;center();if(my.x||my.y){my.x=my.y=0;send()}};for(const n of['pointerup','pointercancel','lostpointercapture'])s.addEventListener(n,end);s.oncontextmenu=e=>e.preventDefault()}
 document.addEventListener('touchmove',e=>{if(!e.target.closest('#opts'))e.preventDefault()},{passive:false});document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{free();if(!document.hidden&&net)awake()});addEventListener('blur',free);
+let looks=1;my.p=+store(localStorage,'nbPynt')||0;$('pynt').onclick=()=>{my.p=(my.p+1)%looks;store(localStorage,'nbPynt',my.p);send()};
 $('go').onclick=()=>{my.k++;send()};let sure=0;$('quit').onclick=()=>{/* a stray thumb must not throw anyone out */if(Date.now()>sure){sure=Date.now()+2500;$('quit').textContent='Sikker?';setTimeout(()=>$('quit').textContent='Avslutt',2500);return}sure=0;net?.leave();net=null;scr=null;mode='';lock?.release?.();fromHash();draw()};
 }</script></body></html>

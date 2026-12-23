@@ -89,7 +89,7 @@ games.pipe={name:'Siste nisse på pipa',rule:'Pipene synker! Trykk fort når det
 build(root,P,io){const xs=place4(P.length,[-10,-5,5,10]),top=Math.max(1,...P.map(p=>p.pts||0)),Y=1.25,MAX=7.4;
 const bricks=canvasTex(256,1024,(g,w,h)=>{g.fillStyle='#c9b8ae';g.fillRect(0,0,w,h);for(let y=0;y<32;y++)for(let x=-1;x<4;x++){g.fillStyle=pick(['#a84c3a','#9c4435','#b35a45','#93402f']);g.fillRect(x*64+(y%2)*32+2,y*32+2,60,28)}});
 const G=P.map((p,k)=>{const g=group(root,xs[k],0,0),c=hex(COL[p.i]);add(g,box(2.6,14,2.6),new T.MeshStandardMaterial({map:bricks,roughness:.85}),0,-7,0);const cap=group(g);add(cap,rbox(3.1,.5,3.1,.1),mat(c,{emissive:c,emissiveIntensity:.3}),0,-.25,0);add(cap,rbox(2.9,.28,2.9,.12),M.snow,0,.1,0);weld(cap);blob(root,xs[k],.06,0,6.5);
-return{p,i:p.i,x:xs[k],g,h:3.4+3*(p.pts||0)/top,sh:0,lock:0,used:false,out:0,cd:0,v:0,n:nisse(root,c,xs[k],0,0,1.15,{blob:false}),cr:null}});
+return{p,i:p.i,x:xs[k],g,h:5.4+(p.pts||0)/top,sh:0,lock:0,used:false,out:0,cd:0,v:0,n:nisse(root,c,xs[k],0,0,1.15,{blob:false}),cr:null}});
 if(!io.practice&&P.some(p=>p.pts)){const m=Math.max(...G.map(q=>q.p.pts||0));for(const q of G)if((q.p.pts||0)===m){q.cr=crown(q.n.userData.head);q.cr.position.y=.42;q.cr.scale.setScalar(1.1)}}
 const pipe=group(root,0,0,1);add(pipe,box(3,2.2,3),new T.MeshStandardMaterial({map:bricks,roughness:.85}),0,1.1,0);add(pipe,rbox(3.5,.5,3.5,.1),M.snow,0,2.3,0);blob(root,0,.06,1,7);
 const it={gave:gift(root,0xd9304a,1.7),kull:group(root),stjerne:group(root)};for(let i=0;i<6;i++)add(it.kull,new T.IcosahedronGeometry(rnd(.7,1),0),M.coal,Math.cos(i*1.05)*.75,rnd(-.4,.5),Math.sin(i*1.05)*.75,i,i);weld(it.kull);star(it.stjerne,1.7);

@@ -89,7 +89,7 @@ const halo=(p,x,y,z,size,c,o=.6)=>{const h=new T.Sprite(new T.SpriteMaterial({ma
 // a flat dark spot under figures, always on, so everyone stands on the ground also without real shadows
 const blobM=new T.MeshBasicMaterial({map:soft,color:0x1a2350,transparent:true,opacity:.55,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4});
 const blob=(p,x,y,z,d)=>{const b=new T.Mesh(new T.PlaneGeometry(d,d),blobM);b.rotation.x=-Math.PI/2;b.position.set(x,y,z);b.renderOrder=1;p.add(b);return b};
-const label=(p,t,size,c='#fff')=>{const x=canvasTex(256,128,g=>{g.font='92px "Titan One","Arial Black",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=14;g.lineJoin='round';g.strokeStyle='#2a0a18';g.strokeText(t,128,66);g.fillStyle=c;g.fillText(t,128,66)}),s=new T.Sprite(new T.SpriteMaterial({map:x,fog:false,depthTest:false}));s.scale.set(size*2,size,1);s.renderOrder=9;p.add(s);return s};
+const label=(p,t,size,c='#fff')=>{const x=canvasTex(256,128,g=>{g.font='92px "Titan One","Arial Black",sans-serif';g.textAlign='center';g.textBaseline='middle';const w=g.measureText(t).width;if(w>226)g.font=(92*226/w|0)+'px "Titan One","Arial Black",sans-serif';g.lineWidth=14;g.lineJoin='round';g.strokeStyle='#2a0a18';g.strokeText(t,128,66);g.fillStyle=c;g.fillText(t,128,66)}),s=new T.Sprite(new T.SpriteMaterial({map:x,fog:false,depthTest:false}));s.scale.set(size*2,size,1);s.renderOrder=9;p.add(s);return s};
 
 const sky=new T.Mesh(new T.SphereGeometry(320,32,20),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{t:{value:0}},vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 d;uniform float t;
 float h(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5);}
@@ -112,12 +112,23 @@ const cabin=(x,z,ry,c)=>{const g=group(village,x,.3,z,1.15);g.rotation.y=ry;cons
 cabin(-21,-20,.55,0x9c302c);cabin(22,-21,-.55,0x8a5630);cabin(-1,-33,0,0x4e6b5a)}
 
 /* ---------- models ---------- */
+// what each player has dressed up in. The game around asks for it by colour
+let lookOf=()=>0;const NB_LOOK=c=>{const i=COL.findIndex(k=>hex(k)===c);return i<0?0:lookOf(i)|0},LOOKS=['Uten pynt','Reinsdyr','Solbriller','Øreklokker','Skjerf','Gulrotnese','Vinger','Bart'];
+function dress(k,head,b){const horn=M.plank,red=M.red;
+if(k===1){for(const s of[-1,1]){add(head,cyl(.045,.06,.62,6),horn,s*.42,.62,0,0,0,-s*.55);add(head,cyl(.035,.045,.32,6),horn,s*.62,.72,0,0,0,-s*1.35);add(head,cyl(.035,.045,.3,6),horn,s*.5,.98,0,0,0,s*.25)}add(head,sph(.2,12),glow(0xff3a2a,1),0,-.02,.45)}
+else if(k===2){for(const s of[-1,1])add(head,rbox(.3,.2,.07,.03),M.coal,s*.18,.11,.42);add(head,box(.12,.05,.05),M.coal,0,.14,.44);for(const s of[-1,1])add(head,box(.05,.05,.4),M.coal,s*.36,.13,.24)}
+else if(k===3){for(const s of[-1,1]){const e=add(head,cyl(.2,.2,.14,14),M.gold,s*.46,.02,0,0,0,Math.PI/2);e.castShadow=false}add(head,new T.TorusGeometry(.47,.045,8,18,Math.PI),M.dark,0,.05,0)}
+else if(k===4){add(b,new T.TorusGeometry(.4,.13,8,18),red,0,1.13,0,Math.PI/2);for(let i=0;i<4;i++)add(b,box(.24,.16,.1),i%2?M.white:red,.24,.98-i*.16,.42+i*.03)}
+else if(k===5)add(head,cone(.12,.72,10),mat(0xff8a2a,{emissive:0xff6a00,emissiveIntensity:.25}),0,-.02,.74,Math.PI/2);
+else if(k===6)for(const s of[-1,1])for(let i=0;i<3;i++){const w=add(b,sph(.3-i*.05,10),M.white,s*(.52+i*.24),1.02+i*.2,-.34);w.scale.set(1.25,.62,.25);w.rotation.z=s*.6}
+else if(k===7)for(const s of[-1,1]){add(head,sph(.16,10),M.coal,s*.15,-.17,.46).scale.set(1.25,.6,.6);add(head,cone(.07,.32,8),M.coal,s*.4,-.12,.44,0,0,-s*1.2)}}
 // a gnome facing the camera (+z). parts: hat, arms, feet
 function nisse(p,c,x=0,y=0,z=0,s=1,o={}){const g=group(p,x,y,z,s),m=mat(c,{emissive:c,emissiveIntensity:.28}),b=group(g),beard=o.beard||M.white;
 add(b,cyl(.34,.6,1.05),m,0,.72,0);add(b,cyl(.55,.6,.12),M.dark,0,.42,0);const head=group(b,0,1.42,0);add(head,sph(.42),M.skin,0,0,0);
 const be=add(head,sph(.4),beard,0,-.3,.16);be.scale.set(1,1.25,.75);add(head,sph(.14,10),M.nose,0,-.02,.43);const eyes=group(head);for(const k of[-1,1]){add(eyes,sph(o.big?.085:.06,8),M.dark,k*.16,.1,.37);add(head,sph(.12,8),beard,k*.17,-.12,.38)}
 add(head,new T.TorusGeometry(.38,.12,8,18),beard,0,.22,0,Math.PI/2);const hat=group(head,0,.25,0);add(hat,cyl(.23,.4,.55),m,0,.27,0);add(hat,cyl(.1,.23,.5),m,.08,.74,0,0,0,-.3);add(hat,sph(.15,10),M.white,.2,1.02,0);
 const arms=[-1,1].map(k=>{const a=group(b,k*.42,1.02,0);add(a,cyl(.12,.15,.62,8),m,0,-.27,0);add(a,sph(.15,8),M.dark,0,-.6,0);a.rotation.z=k*.35;return weld(a)}),feet=[-1,1].map(k=>add(g,rbox(.3,.24,.5,.08),M.dark,k*.24,.12,.08));
+const look=o.big?0:NB_LOOK(c);if(look)dress(look,head,b);
 weld(eyes);weld(hat);weld(head,[hat,eyes]);weld(b,[head,...arms]);if(o.blob!==false)blob(g,0,.04,0,2.6);g.userData={hat,arms,feet,head,eyes,body:b};return g}
 function pose(g,k,t,i=0){const u=g.userData;u.hat.rotation.z=Math.sin(t*2.2+i)*.09;const w={idle:0,walk:1,cheer:2,fall:3,sad:4}[k]||0;
 u.body.position.y=w===1?Math.abs(Math.sin(t*9))*.07:w===2?Math.abs(Math.sin(t*6+i))*.3:Math.sin(t*2+i)*.015;u.head.rotation.x=w===4?.45:0;u.head.rotation.z=w===2?Math.sin(t*6+i)*.12:0;
@@ -165,4 +176,4 @@ if(flakes.visible){for(let i=0;i<FN;i++){fp[i*3+1]-=dt*(1.6+i%5*.35);fp[i*3]+=Ma
 const k=1-Math.exp(-dt*3.2);cPos.lerp(wPos,k);cAt.lerp(wAt,k);cam.position.copy(cPos);if(shake>0){shake-=dt;if(!calm){cam.position.x+=rnd(-1,1)*shake*.5;cam.position.y+=rnd(-1,1)*shake*.5}}cam.lookAt(cAt);R.render(sc,cam)}
 function trash(g){sc.remove(g);const keep=new Set(Object.values(M).concat(bulbs,blobM));g.traverse(o=>{o.geometry?.dispose?.();if(o.isInstancedMesh)o.dispose();if(o.material&&!keep.has(o.material)){if(o.material.map&&o.material.map!==soft)o.material.map.dispose();o.material.dispose()}})}
 const outdoors=(v,town=v)=>{village.visible=town;sky.visible=flakes.visible=v};
-return{T,TAU,rnd,clamp,lerp,pick,calm,COL,hex,audio,setMute,sfx,setTune,nextSong,playMusic,TUNES,song:()=>TITLE[mix]||'',ctx:()=>ac,R,sc,cam,sun,hemi,M,blobM,mat,glow,add,sph,cyl,box,cone,rbox,group,weld,canvasTex,halo,blob,label,nisse,pose,tree,star,crown,gift,spark,burst,PARTY,aim,kick,project,gfx,quality,measure,render,trash,outdoors,games:{}}})();
+return{LOOKS,setLook:f=>{lookOf=f},T,TAU,rnd,clamp,lerp,pick,calm,COL,hex,audio,setMute,sfx,setTune,nextSong,playMusic,TUNES,song:()=>TITLE[mix]||'',ctx:()=>ac,R,sc,cam,sun,hemi,M,blobM,mat,glow,add,sph,cyl,box,cone,rbox,group,weld,canvasTex,halo,blob,label,nisse,pose,tree,star,crown,gift,spark,burst,PARTY,aim,kick,project,gfx,quality,measure,render,trash,outdoors,games:{}}})();
