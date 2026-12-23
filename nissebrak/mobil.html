@@ -17,7 +17,9 @@ input{min-height:58px;background:#fff;color:#221018;font-size:20px;text-align:ce
 #keys svg{width:min(45%,150px);max-height:80%;fill:#fff}
 #big{flex:1;margin:10px;font-size:clamp(30px,10vw,54px);line-height:1.1;border:6px solid #fff6}#big.on{transform:scale(.98)}
 #play{flex:1;min-height:0;display:grid;grid-template-columns:1.15fr 1fr;gap:10px;padding:10px}#stick,#act{border-radius:26px;background:#fff3;touch-action:none;min-height:0;position:relative;display:grid;place-items:center}#act{font-size:clamp(22px,7vw,36px);line-height:1.1;font-family:"Titan One","Arial Black",sans-serif;font-weight:400;border:5px solid #fff6;padding:0 8px;overflow-wrap:anywhere}#act.on{background:#fff8}#ring{position:absolute;left:50%;top:50%;width:136px;height:136px;margin:-68px;border-radius:50%;border:4px solid #fff7;pointer-events:none}#knob{position:absolute;inset:31px;border-radius:50%;background:#fff}
-#opts{flex:1;display:grid;gap:14px;padding:14px;align-content:center}#opts button{min-height:92px;font-size:24px}
+#opts{flex:1;display:grid;gap:14px;padding:14px;align-content:center}#opts button{min-height:clamp(54px,11vh,92px);font-size:clamp(19px,5.6vw,24px);line-height:1.15;padding:6px 14px;white-space:normal}#opts{overflow:auto}
+#paint{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:0 10px 10px}#sheet{flex:1;min-height:0;display:grid;place-items:center;position:relative}#cv{position:absolute;margin:auto;inset:0;border-radius:16px;touch-action:none;background:#fffdf6}#tools{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}#tools button{padding:0;min-height:44px}#tools .ink{border:4px solid #fff5}#tools .ink.on{border-color:#fff;transform:scale(1.06)}#tools .w{grid-column:span 3;min-height:42px}
+#write{flex:1;display:grid;gap:12px;padding:0 14px;align-content:start}#write input{font-size:21px}
 #go{margin:0 14px 16px}button:focus-visible,input:focus-visible{outline:3px solid #ffd45e;outline-offset:2px}
 </style></head><body>
 <header><b id="name">Nissebråk</b><button id="quit" type="button" hidden>Avslutt</button></header>
@@ -26,9 +28,11 @@ input{min-height:58px;background:#fff;color:#221018;font-size:20px;text-align:ce
 <button id="big" type="button" hidden></button>
 <div id="keys" hidden><button type="button" id="L" aria-label="Sving til venstre"><svg viewBox="0 0 10 10"><path d="M7 1v8L1.500 5z"/></svg></button><button type="button" id="R" aria-label="Sving til høyre"><svg viewBox="0 0 10 10"><path d="M3 1v8l5.500-4z"/></svg></button></div>
 <div id="play" hidden><div id="stick" role="application" aria-label="Styrespak"><div id="ring"><div id="knob"></div></div></div><button type="button" id="act"></button></div>
+<div id="paint" hidden><div id="sheet"><canvas id="cv" width="900" height="900" aria-label="Tegneark"></canvas></div><div id="tools"></div></div>
+<div id="write" hidden><input id="lie" maxlength="32" autocomplete="off" autocapitalize="off" placeholder="Løgnen din" aria-label="Løgnen din"><button type="button" class="go" id="tellit">Send</button><button type="button" id="idea">Gi meg et forslag</button></div>
 <div id="opts" hidden></div><button id="go" class="go" type="button" hidden></button>
 <script>window.BROYT_NET={pre:'nissebrak-',key:'nissebrakKode',...window.BROYT_NET}</script>
-<script src="../lib/peerjs.min.js"></script><script src="nett.js?v=b08a24c7"></script>
+<script src="../lib/peerjs.min.js"></script><script src="nett.js?v=b7ad5e3e"></script><script src="ink.js?v=b7ad5e3e"></script>
 <script>{
 const $=i=>document.getElementById(i),COL=['#c9282a','#127a3b','#2460cc','#b87a00'];
 const store=(s,k,v)=>{try{if(v===undefined)return s.getItem(k)||'';s.setItem(k,v)}catch(e){return''}};
@@ -40,12 +44,21 @@ $('form').onsubmit=e=>{e.preventDefault();const code=$('code').value.toUpperCase
 net=BroytNet.join(code,{state(s){state=s;scr=null;draw()},data(d,m){scr=d;me=m;state='';draw()}});send();draw()};
 function free(){l=r=0;center();if(my.a||my.s||my.x||my.y){my.a=my.s=my.x=my.y=0;send()}for(const i of['L','R','big','act'])$(i).classList.remove('on')}
 function draw(){const seat=scr&&Array.isArray(scr.seats)?scr.seats.indexOf(me):-1,on=seat>=0,u=on&&scr.me?.[seat]||{},m=on?u.m:'';
-$('form').hidden=!!net;$('msg').hidden=$('quit').hidden=!net;$('name').textContent=net&&my.name||'Nissebråk';document.body.style.setProperty('--pc',on?COL[seat]:'#4a1024');if(m!==mode){mode=m;free()}
-$('big').hidden=m!=='knapp';$('keys').hidden=m!=='styr';$('play').hidden=m!=='spak';$('opts').hidden=m!=='velg';$('go').hidden=!u.k;if(!net)return;
+$('form').hidden=!!net;$('msg').hidden=$('quit').hidden=!net;$('name').textContent=net&&my.name||'Nissebråk';document.body.style.setProperty('--pc',on?COL[seat]:'#4a1024');if(m!==mode){if(mode==='tegn')my.d=my.di='';mode=m;free()}
+$('big').hidden=m!=='knapp';$('keys').hidden=m!=='styr';$('play').hidden=m!=='spak';$('opts').hidden=m!=='velg';$('paint').hidden=m!=='tegn';$('write').hidden=m!=='skriv';if(m==='tegn')sheet(u);if(m==='skriv'&&wid!==u.id){wid=u.id;$('lie').value='';idea=u.ex||''}$('go').hidden=!u.k;if(!net)return;
 $('msg').className=m==='vent'||!on?'mid':'';$('msg').textContent=state==='ukjent'?'Finner ikke skjermen. Sjekk koden, eller skann på nytt.':state==='nett'?'Får ikke kontakt med nettet. Prøver igjen …':state==='borte'?'Mistet kontakten. Prøver igjen …':!scr?'Kobler til …':!on?'Alle fire plassene er tatt. Du kommer med når noen går ut.':u.t||'';
 if($('big').textContent!==(u.l||''))$('big').textContent=u.l||'';if($('act').textContent!==(u.l||''))$('act').textContent=u.l||'';if(u.k)$('go').textContent=u.k;
 if(m==='velg'&&oid!==u.id){oid=u.id;$('opts').textContent='';(u.o||[]).forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.className='go';b.textContent=t;b.onclick=()=>{my.v=u.id+':'+i;send()};$('opts').append(b)})}
 const v=on?scr.vb?.[seat]||0:-1;if(v!==vib){if(vib>=0&&v>vib)try{navigator.vibrate?.(180)}catch(e){}vib=v}}
+let wid='',idea='';const tellLie=()=>{const w=$('lie').value.trim();if(!w)return;my.w=w;my.wi=wid;document.activeElement?.blur();send()};$('tellit').onclick=tellLie;$('lie').onkeydown=e=>{if(e.key==='Enter')tellLie()};$('idea').onclick=()=>{$('lie').value=idea};
+// the drawing is a growing text. Send what the big screen has not confirmed yet, so nothing is lost if the connection drops
+let did='',log='',base=0,ack=0,ink=0,sentAt=0,later=0;const cv=$('cv');
+function flow(){clearTimeout(later);const w=60-(Date.now()-sentAt);if(w>0){later=setTimeout(flow,w);return}const at=ack-base;if(at<0||at>=log.length)return;sentAt=Date.now();my.di=did;my.do=ack;my.d=log.slice(at,at+1200);send()}
+function sheet(u){if(did!==u.id){did=u.id;log='';base=ack=u.n||0;INK.paint(cv,'')}fit();if(u.n>ack){ack=u.n;if(ack-base<log.length)flow()}}
+function fit(){const b=$('sheet').getBoundingClientRect(),s=Math.floor(Math.min(b.width,b.height))+'px';if(s!=='0px'&&cv.style.width!==s)cv.style.width=cv.style.height=s}addEventListener('resize',()=>{if(mode==='tegn')fit()});
+const put=t=>{log+=t;INK.paint(cv,log);flow()};{let pid=null,px=0,py=0;const at=e=>{const b=cv.getBoundingClientRect();return[(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height]};cv.onpointerdown=e=>{e.preventDefault();if(pid!==null)return;pid=e.pointerId;try{cv.setPointerCapture(pid)}catch(x){}[px,py]=at(e);put('!c'+ink+'_'+INK.pt(px,py))};cv.onpointermove=e=>{if(e.pointerId!==pid)return;const[x,y]=at(e);if(Math.hypot(x-px,y-py)<.009)return;px=x;py=y;put(INK.pt(x,y))};for(const n of['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(n,e=>{if(e.pointerId===pid)pid=null})}
+INK.COL.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.className='ink'+(i?'':' on');b.style.background=c;b.setAttribute('aria-label','Farge '+(i+1));b.onclick=()=>{ink=i;document.querySelectorAll('.ink').forEach((x,k)=>x.classList.toggle('on',k===i))};$('tools').append(b)});
+for(const[t,k]of[['Angre','!u__'],['Tøm arket','!x__']]){const b=document.createElement('button');b.type='button';b.className='w';b.textContent=t;b.onclick=()=>put(k);$('tools').append(b)}
 function center(){$('knob').style.transform='';$('ring').style.left=$('ring').style.top='50%'}
 const steer=()=>{const s=r-l;$('L').classList.toggle('on',!!l);$('R').classList.toggle('on',!!r);if(s!==my.s){my.s=s;send()}};
 const hold=(k,set)=>{const b=$(k);b.onpointerdown=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(x){}set(1)};for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>set(0));b.oncontextmenu=e=>e.preventDefault()};

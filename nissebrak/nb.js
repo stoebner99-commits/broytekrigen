@@ -3,7 +3,9 @@
 const {T,rnd,clamp,pick,COL,hex,sfx,audio,setTune,playMusic,group,nisse,pose,tree,crown,M,add,rbox,label,halo,blob,weld,burst,PARTY,aim,project,gfx,quality,measure,render,trash,outdoors,sc,games}=NB;
 const $=i=>document.getElementById(i),DEF=['Fjøsnissen','Grøtnissen','Blånissen','Gullnissen'],touchy=matchMedia('(pointer:coarse)').matches;
 const KEYS=[['KeyA','KeyD','A','D'],['ArrowLeft','ArrowRight','←','→'],['KeyV','KeyN','V','N'],['KeyI','KeyP','I','P']],MODE={key:'Tastatur',bot:'Datanisse',off:'Ikke med'};
-const PTS=[4,3,2,1],EVENING=['vekk','stabel','broyt','sno','tyv'];
+const PTS=[4,3,2,1],EVENING=['vekk','stabel','broyt','sno','tyv','tegn','bloff'];
+// some games are played on the phone itself, so nobody may sit at the keyboard
+const can=k=>!games[k].phones||pads.filter(Boolean).length>1&&[0,1,2,3].every(i=>kind(i)!=='key'),pool=()=>EVENING.filter(can);
 // games with a stick: left, right, up, down, button
 const KEYS5=[['KeyA','KeyD','KeyW','KeyS','KeyE'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Period'],['KeyF','KeyH','KeyT','KeyG','KeyY'],['KeyJ','KeyL','KeyI','KeyK','KeyO']],HINT5=['WASD og E','piltaster og punktum','TFGH og Y','IJKL og O'];
 const PENALTY=['tar oppvasken i kveld','henter mer pepperkaker til alle','må synge første verset av en julesang','serverer kakao til vinneren','må ha nisselue på resten av kvelden','må rose alle de andre høyt og tydelig','rydder bort alt gavepapiret'];
@@ -41,11 +43,11 @@ const w=(n-1)*1.75+1.8,top=order[0]?.rank===undefined?3.7:6.6;aim({dir:[0,.16,1]
 function lobby(){S.st='lobby';S.P=[];io.practice=false;closeFrame();hall([0,1,2,3].map(i=>({i})));setTune('jul');show('lobby');slots();tell()}
 
 /* ---------- the evening ---------- */
-function start(){audio();const l=[0,1,2,3].filter(i=>kind(i)!=='off');if(l.length<2){$('msg').hidden=false;$('msg').textContent='Dere må være minst to nisser. Trykk på en som ikke er med.';return}$('msg').hidden=true;document.activeElement?.blur();
-S.P=l.map(i=>({i,name:nameOf(i),pts:0}));S.stat=[];S.played=[];S.round=0;S.single=games[cfg.len]?cfg.len:'';S.rounds=S.single?1:+cfg.len;openGame(S.single||pick(EVENING))}
+function start(){audio();const l=[0,1,2,3].filter(i=>kind(i)!=='off');if(l.length<2){$('msg').hidden=false;$('msg').textContent='Dere må være minst to nisser. Trykk på en som ikke er med.';return}if(games[cfg.len]&&!can(cfg.len)){$('msg').hidden=false;$('msg').textContent=`${games[cfg.len].name} spilles på mobilene. Minst to må ha skannet koden, og ingen kan bruke tastatur.`;return}$('msg').hidden=true;document.activeElement?.blur();
+S.P=l.map(i=>({i,name:nameOf(i),pts:0}));S.stat=[];S.played=[];S.round=0;S.single=games[cfg.len]?cfg.len:'';S.rounds=S.single?1:+cfg.len;openGame(S.single||pick(pool()))}
 function openGame(key){S.key=key;S.st='card';S.ready.clear();S.auto=anyPad()?60:1e9;const g=games[key];fresh();io.practice=true;for(const q of inp)q.hits=0;hudInit();
-if(g.frame)hall(S.P.map(p=>({i:p.i})));else{S.g=g.build(root,S.P,io);aim({...S.g.cam,top:70,bottom:()=>innerHeight*.33})}
-$('ck').textContent=g.final?'Finale':S.single?'Ett spill':`Spill ${S.round+1} av ${S.rounds}`;$('cn').textContent=g.name;$('cr').textContent=g.rule;$('ch').textContent=g.how;const kb=g.stick?S.P.filter(p=>kind(p.i)==='key'):[];if(kb.length)$('ch').textContent+='. Tastatur: '+kb.map(p=>(kb.length>1?p.name+' ':'')+HINT5[p.i]).join(', ');$('cp').textContent=g.frame?'':S.key==='tyv'?'Prøv nå! Etterpå forsvinner navnene.':'Prøv nå, dette teller ikke!';setTune(g.tune);show('card');readyUI();sfx('ready');tell()}
+if(g.frame)hall(S.P.map(p=>({i:p.i})));else{S.g=g.build(root,S.P,io);aim({...S.g.cam,top:S.g.cam.ptop||70,bottom:()=>innerHeight*.33})}
+$('ck').textContent=g.final?'Finale':S.single?'Ett spill':`Spill ${S.round+1} av ${S.rounds}`;$('cn').textContent=g.name;$('cr').textContent=g.rule;$('ch').textContent=g.how;const kb=g.stick?S.P.filter(p=>kind(p.i)==='key'):[];if(kb.length)$('ch').textContent+='. Tastatur: '+kb.map(p=>(kb.length>1?p.name+' ':'')+HINT5[p.i]).join(', ');$('cp').textContent=g.frame||key==='bloff'?'':S.key==='tyv'?'Prøv nå! Etterpå forsvinner navnene.':'Prøv nå, dette teller ikke!';setTune(g.tune);show('card');readyUI();sfx('ready');tell()}
 function readyUI(){const h=S.P.filter(p=>pads[p.i]);$('cready').textContent='';for(const p of h){const e=document.createElement('span');e.style.background=COL[p.i];e.textContent=(S.ready.has(p.i)?'✓ ':'')+p.name;e.classList.toggle('no',!S.ready.has(p.i));$('cready').append(e)}if(S.st==='card'&&h.length&&h.every(p=>S.ready.has(p.i)))begin()}
 function begin(){if(S.st!=='card')return;const g=games[S.key];document.activeElement?.blur();audio();io.practice=false;if(g.frame){S.st='play';show('');openFrame();tell();return}
 fresh();S.g=g.build(root,S.P,io);aim({...S.g.cam});hudInit();S.st='count';S.count=3.4;S.last=4;show('');tell()}
@@ -56,7 +58,7 @@ hall(r.map(o=>({i:o.p.i,rank:o.rank})));$('st').textContent=`${r.filter(o=>o.ran
 for(const p of tot){const o=r.find(o=>o.p===p),d=document.createElement('div');d.className='res';d.style.setProperty('--c',COL[p.i]);d.innerHTML='<span></span><i><u></u></i><em></em><b></b>';d.children[0].textContent=p.name;d.children[2].textContent='+'+o.add;d.children[3].textContent=p.pts;const u=d.querySelector('u');u.style.width=(p.pts-o.add)/mx*100+'%';setTimeout(()=>u.style.width=p.pts/mx*100+'%',500);$('srows').append(d)}
 $('sn').textContent=S.round>=S.rounds?'Til finalen':'Videre';setTune('jul');sfx('win');show('score');tell()}
 function onward(){if(S.st!=='score'||performance.now()<S.lock)return;if(S.round>=S.rounds)return openGame('pipe');
-let o=EVENING.filter(k=>!S.played.includes(k));if(!o.length)o=EVENING.filter(k=>k!==S.played.at(-1));if(o.length===1)return openGame(o[0]);while(o.length>3)o.splice(Math.random()*o.length|0,1);
+let o=pool().filter(k=>!S.played.includes(k));if(!o.length)o=pool().filter(k=>k!==S.played.at(-1));if(o.length===1)return openGame(o[0]);while(o.length>3)o.splice(Math.random()*o.length|0,1);
 // the one who is last chooses the next game
 const lo=Math.min(...S.P.map(p=>p.pts)),l=S.P.filter(p=>p.pts===lo),q=pick(l.filter(p=>human(p.i)).length?l.filter(p=>human(p.i)):l);S.st='pick';S.pick={i:q.i,o,id:Math.random().toString(36).slice(2,8)};S.auto=human(q.i)?20:3;
 $('pt').textContent=`${q.name} ligger sist og velger neste spill!`;$('po').textContent='';for(const k of o){const b=document.createElement('button');b.type='button';b.className='go';b.textContent=games[k].name;b.onclick=()=>choose(k);$('po').append(b)}show('pick');sfx('ready');tell()}
@@ -65,7 +67,7 @@ function prizes(r){S.st='pall';S.lock=performance.now()+2500;hall(r.map(o=>({i:o
 $('wt').textContent=S.single?`${w.join(' og ')} vant ${g.name}!`:`${w[0]} vant Nissebråk!`;$('wa').textContent='';const li=t=>{const l=document.createElement('li');l.textContent=t;$('wa').append(l)};
 const aw=[],best=(k,f)=>{const q=S.P.map(p=>({p,n:S.stat[p.i]?.[k]||0})).sort((a,b)=>b.n-a.n)[0];if(q.n>0)aw.push(f(q.p.name,q.n))},ga=n=>n===1?'gang':'ganger';
 if(S.played.includes('vekk')||S.key==='vekk'){const q=S.P.filter(p=>!S.stat[p.i]?.tatt);if(q.length&&q.length<S.P.length)aw.push('Årets listefot: '+q.map(p=>p.name).join(' og ')+', aldri tatt');else best('tatt',(n,k)=>`Årets klossmajor: ${n}, tatt ${k} ${ga(k)}`)}
-best('ras',(n,k)=>`Årets rasmester: ${n}, ${k} ras`);best('perfekt',(n,k)=>`Årets pakkemester: ${n}, ${k} perfekte`);best('rask',(n,k)=>`Kjappest i finalen: ${n}, raskest ${k} ${ga(k)}`);best('kull',n=>`Fikk mest kull: ${n}`);best('treff',(n,k)=>`Årets snøballkaster: ${n}, ${k} treff`);best('avsl',(n,k)=>`Årets detektiv: ${n}, avslørte ${k}`);best('pakke',(n,k)=>`Årets langfinger: ${n}, tok ${k} ${k===1?'pakke':'pakker'}`);best('feil',(n,k)=>`Tok feil nisse: ${n}, ${k} ${ga(k)}`);
+best('ras',(n,k)=>`Årets rasmester: ${n}, ${k} ras`);best('perfekt',(n,k)=>`Årets pakkemester: ${n}, ${k} perfekte`);best('rask',(n,k)=>`Kjappest i finalen: ${n}, raskest ${k} ${ga(k)}`);best('kull',n=>`Fikk mest kull: ${n}`);best('treff',(n,k)=>`Årets snøballkaster: ${n}, ${k} treff`);best('avsl',(n,k)=>`Årets detektiv: ${n}, avslørte ${k}`);best('pakke',(n,k)=>`Årets langfinger: ${n}, tok ${k} ${k===1?'pakke':'pakker'}`);best('tegnet',(n,k)=>`Årets kunstner: ${n}, ${k} ${k===1?'riktig':'riktige'} svar på tegningene`);best('gjett',(n,k)=>`Årets tegnetyder: ${n}, gjettet ${k} riktig`);best('lurt',(n,k)=>`Årets løgner: ${n}, lurte andre ${k} ${ga(k)}`);best('sann',(n,k)=>`Vanskeligst å lure: ${n}, fant sannheten ${k} ${ga(k)}`);best('feil',(n,k)=>`Tok feil nisse: ${n}, ${k} ${ga(k)}`);
 while(aw.length>4)aw.splice(Math.random()*aw.length|0,1);aw.forEach(li);
 const h=r.filter(o=>human(o.p.i)),z=h.length>1?h.at(-1):null;$('wp').hidden=!z||S.single;if(z)$('wp').textContent=`${z.p.name} ${pick(PENALTY)}.`;setTune('jul');sfx('win');show('pall');tell()}
 
@@ -73,7 +75,7 @@ const h=r.filter(o=>human(o.p.i)),z=h.length>1?h.at(-1):null;$('wp').hidden=!z||
 let frame=null,frameT=0;
 function openFrame(){NB.outdoors(true);window.NB_FEST={names:[0,1,2,3].map(nameOf),modes:[0,1,2,3].map(i=>!S.P.some(p=>p.i===i)?2:human(i)?0:1),pad:i=>pads[i]?{peer:pads[i].peer,id:pads[i].id,name:nameOf(i),get s(){return pads[i]?.s||0}}:null,bot:i=>!human(i),ac:NB.ctx(),mute:cfg.mute,lvl:cfg.lvl,
 done:(s,ring)=>{S.P.forEach(p=>{(S.stat[p.i]||={}).ring=ring[p.i]||0});finish(S.P.map(p=>s[p.i]??-1))},quit:()=>{closeFrame();lobby()}};
-frame=document.createElement('iframe');frame.src='broyt.html?v=b08a24c7';frame.title='Brøytekrigen';frame.allow='fullscreen';frame.onload=()=>frame?.contentWindow.focus();$('frame').append(frame);$('frame').hidden=false;frameT=0;setTune(null)}
+frame=document.createElement('iframe');frame.src='broyt.html?v=b7ad5e3e';frame.title='Brøytekrigen';frame.allow='fullscreen';frame.onload=()=>frame?.contentWindow.focus();$('frame').append(frame);$('frame').hidden=false;frameT=0;setTune(null)}
 function closeFrame(){if(frame){frame.remove();frame=null}$('frame').hidden=true;window.NB_FEST=null}
 const inner=()=>{try{return frame?.contentWindow?.brøyt||null}catch(e){return null}};
 const FXT={ice:'Frosset!',stun:'Au!',dizzy:'Omvendt styring!',ring:'Ring! Alt inni er ditt',big:'Kjempeplog!',fast:'Reinsdyrfart!'};
@@ -92,12 +94,14 @@ for(let i=0;i<4;i++){const d=pads[i];if(d&&!live.some(p=>p.peer===d.peer)){pads[
 for(const p of live){const id=idOf(p),v=p.presence;let i=pads.findIndex(d=>d?.peer===p.peer);if(i<0){const ok=k=>!pads[k]&&!chosen[k]&&(!running()||S.P.some(q=>q.i===k));i=[0,1,2,3].find(k=>ok(k)&&gone[k]===id)??[0,1,2,3].find(k=>ok(k)&&!gone[k])??[0,1,2,3].find(ok)??-1;if(i<0)continue;pads[i]={peer:p.peer,id,a:false,s:0,x:0,y:0,c:+v.c||0,k:+v.k||0,v:''};gone[i]=null;inp[i].hits=0;ch=true;sfx('join')}
 const d=pads[i],n=clean(v.name)||DEF[i];if(d.name!==n){d.name=n;ch=true;const q=S.P.find(q=>q.i===i);if(q){q.name=n;const j=S.P.indexOf(q);if(S.tag?.[j]){S.tag[j].e.textContent=n;S.tag[j].c.children[1].textContent=n}}}
 d.a=v.a===1;d.x=clamp(+v.x||0,-1,1);d.y=clamp(+v.y||0,-1,1);d.s=clamp(Math.sign(+v.s||0),-1,1);const c=+v.c||0;if(c>d.c){inp[i].hits+=Math.min(3,c-d.c);d.c=c}
-const k=+v.k||0;if(k>d.k){d.k=k;if(S.st==='card'){S.ready.add(i);sfx('ready');readyUI()}else if(frame)inner()?.S.state==='pause'&&inner().pause();else next();ch=true}
-if(typeof v.v==='string'&&v.v!==d.v){d.v=v.v;const[a,b]=v.v.split(':');if(S.st==='pick'&&S.pick.i===i&&a===S.pick.id)choose(S.pick.o[+b])}}
+const k=+v.k||0;if(k>d.k){d.k=k;if(S.st==='card'){S.ready.add(i);sfx('ready');readyUI()}else if(S.st==='play'&&!frame)S.g?.ok?.(i);else if(frame)inner()?.S.state==='pause'&&inner().pause();else next();ch=true}
+if(typeof v.v==='string'&&v.v!==d.v){d.v=v.v;const[a,b]=v.v.split(':');if(S.st==='pick'&&S.pick.i===i&&a===S.pick.id)choose(S.pick.o[+b]);else if(S.st==='play')S.g?.answer?.(i,a,+b)}
+if(S.g?.ink&&typeof v.di==='string'&&typeof v.d==='string'&&v.d.length<=1200&&v.d.length%4===0&&/^[0-9a-z!_]+$/.test(v.d))S.g.ink(i,v.di,+v.do||0,v.d);
+if(S.g?.write&&typeof v.w==='string'&&typeof v.wi==='string'&&S.st==='play')S.g.write(i,v.wi,v.w)}
 if(ch){if(S.st==='lobby')slots();if(S.st==='card')readyUI();tell()}}
 // what every phone should show right now
 function phone(i){const p=S.P.find(p=>p.i===i),st=S.st;if(st==='lobby')return{m:'vent',t:'Du er med!',k:'Start spillet'};if(!p)return{m:'vent',t:'Bli med i neste runde'};
-if(st==='card'){const r=S.ready.has(i),g=games[S.key],b=g.frame?{m:'styr'}:S.g.phone(p);return{...b,t:r?'Venter på de andre. Øv i mens!':'Prøv! Trykk Klar når du skjønner det',k:r?'':'Klar!'}}
+if(st==='card'){const r=S.ready.has(i),g=games[S.key],b=g.frame?{m:'styr'}:S.g.phone(p);return{...b,t:b.m==='vent'?(r?'Venter på de andre':'Les reglene på TV-en og trykk Klar'):r?'Venter på de andre. Øv i mens!':'Prøv! Trykk Klar når du skjønner det',k:r?'':'Klar!'}}
 if(frame){const s=inner()?.S,q=s?.P.find(q=>q.i===i);return{m:'styr',t:!q?'Gjør deg klar!':s.state==='pause'?'Pause':s.state==='count'?'Gjør deg klar!':FXT[['ice','stun','dizzy','ring','big','fast'].find(k=>q[k]>0)]||'Kjør!',k:s?.state==='pause'?'Fortsett':''}}
 if(st==='count')return{...S.g.phone(p),t:'Gjør deg klar!'};if(st==='play'||st==='over')return S.g.phone(p);if(st==='pause')return{m:'vent',t:'Pause',k:'Fortsett'};
 if(st==='score'){const r=1+S.P.filter(q=>q.pts>p.pts).length;return{m:'vent',t:`Du har ${p.pts} poeng og ligger på ${r}. plass`,k:S.round>=S.rounds?'Til finalen':'Videre'}}
