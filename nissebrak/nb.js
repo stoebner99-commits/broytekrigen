@@ -29,7 +29,7 @@ const down=new Set(),io={stick:i=>{const d=pads[i],k=KEYS5[i],n=c=>down.has(k[c]
 stat:(i,k,n)=>{if(!io.practice)(S.stat[i]||={})[k]=(S.stat[i][k]||0)+n},pop:(i,t)=>pop(i,t)};
 
 /* ---------- screens ---------- */
-let room=null;const SCR=['lobby','card','score','pick','pall','pause'];
+let room=null;const SCR=['lobby','menu','card','score','pick','pall','pause'];
 const show=id=>{for(const s of SCR)$(s).hidden=s!==id;$('scan').hidden=!room||!/^(lobby|pause|score)$/.test(id);$('hud').hidden=!/^(card|count|play|over|pause)$/.test(S.st)||S.key==='broyt'};
 let shoutT=0;const shout=(t,d=1.2)=>{$('shout').textContent=t;shoutT=d};
 let pops=[];function pop(i,t){pops=pops.filter(o=>o.i!==i||(o.e.remove(),false));const e=document.createElement('div');e.className='pop';e.textContent=t;$('tags').append(e);pops.push({e,i,t:1.2})}
@@ -49,7 +49,7 @@ const fresh=()=>{clear();root=group(sc);return root};
 function hall(order){fresh();outdoors(true);tree(root,0,-7.5,1.05);const n=order.length,G=order.map((o,k)=>{const h=o.rank===undefined?0:[2.7,2,1.4,.85][o.rank],x=(k-(n-1)/2)*3.5;if(h){const b=group(root,x,0,0);add(b,rbox(3,h,2.6,.12),new T.MeshStandardMaterial({color:hex(COL[o.i]),emissive:hex(COL[o.i]),emissiveIntensity:.25,roughness:.7}),0,h/2,0);add(b,rbox(3.1,.2,2.7,.08),M.snow,0,h,0);const l=label(b,String(o.rank+1),h<1?.8:1.1);l.position.set(0,h*.5,1.5);l.material.depthTest=true}const g=nisse(root,hex(COL[o.i]),x,h+(h?.08:0),0,1.35);if(o.crown){const c=crown(g.userData.head);c.position.y=.42}return{...o,g,h}});
 stage={G,draw(t){for(const q of G){const on=S.st==='lobby'?kind(q.i)!=='off':true;q.g.visible=on;pose(q.g,S.st==='lobby'?(pads[q.i]?'cheer':'idle'):q.rank===0?'cheer':q.rank===n-1&&n>1?'sad':'idle',t,q.i);if(q.rank===0&&S.st==='pall'&&Math.random()<.12)burst(q.g.position.x+rnd(-5,5),rnd(4,8),rnd(-3,2),8,PARTY,4)}}};
 const w=(n-1)*1.75+1.8,top=order[0]?.rank===undefined?3.7:6.6;aim({dir:[0,.16,1],at:[0,S.st==='lobby'?-1.2:.4,0],pts:[[-w,0,1],[w,0,1],[0,top,0]],top:S.st==='lobby'?()=>innerHeight*.17:20,bottom:()=>S.st==='lobby'?$('dock').offsetHeight+innerHeight*.05:innerHeight*.5})}
-function lobby(){S.st='lobby';S.tw='';light();S.P=[];io.practice=false;closeFrame();show('lobby');hall([0,1,2,3].map(i=>({i})));setTune('mix');slots();tell();const k=kept();$('again').hidden=!k;if(k)$('again').textContent=`Fortsett kvelden (${k.round} av ${k.rounds} spilt)`}
+function lobby(){S.st='lobby';S.tw='';light();S.P=[];io.practice=false;closeFrame();show('lobby');hall([0,1,2,3].map(i=>({i})));setTune('mix');slots();tell();menuOn=false;const k=kept();$('again').hidden=!k;if(k)$('again').textContent=`Fortsett kvelden (${k.round} av ${k.rounds} spilt)`}
 
 /* ---------- the evening ---------- */
 // remembered after every game, so a reload or a wrong click does not cost anyone their points
@@ -58,8 +58,15 @@ const kept=()=>{try{const k=JSON.parse(localStorage.getItem('nbKveld'));return k
 {const k=kept();if(k)k.who.forEach((w,i)=>gone[i]=w&&typeof w==='object'?w:null)}
 function resume(){const k=kept();if(!k)return;audio();awake();S.single='';S.P=k.P.map(p=>({i:p.i,name:pads[p.i]?.name||clean(p.name),pts:p.pts}));S.stat=k.stat||[];S.played=k.played.filter(g=>games[g]);S.round=k.round;S.rounds=k.rounds;S.twist=Array.isArray(k.twist)?k.twist:plan(k.rounds);S.turn=+k.turn||0;S.st='score';S.lock=0;onward()}
 let lock=null;const awake=()=>{try{navigator.wakeLock?.request('screen').then(l=>lock=l,()=>{})}catch(e){}};document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.st!=='lobby')awake()});
-function start(){audio();const l=[0,1,2,3].filter(i=>kind(i)!=='off');if(l.length<2){$('msg').hidden=false;$('msg').textContent='Dere må være minst to nisser. Trykk på en som ikke er med.';return}if(games[cfg.len]&&!can(cfg.len)){$('msg').hidden=false;$('msg').textContent=`${games[cfg.len].name} spilles på mobilene. Minst to må ha skannet koden, og ingen kan bruke tastatur.`;return}$('msg').hidden=true;awake();forget();document.activeElement?.blur();
-S.P=l.map(i=>({i,name:nameOf(i),pts:0}));S.stat=[];S.played=[];S.round=0;S.single=games[cfg.len]?cfg.len:'';S.rounds=S.single?1:+cfg.len;S.twist=S.single?[]:plan(S.rounds);openGame(S.single||pick(pool().filter(k=>!games[k].phones)))}
+// every game with a picture. A click plays that one alone, and the way back leads here again
+let menuOn=false,fromMenu=false;
+const MENU={rally:'Billøp med krysset som smeller',bil:'Dytt de andre i vannet',sumo:'Bump dem ut på snøballer',sno:'Kast og dukk',broyt:'Brøyt mest snø i din farge',tyv:'Hvem av nissene er du?',vekk:'List deg til grøten',stabel:'Bygg tårnet rett',tegn:'Tegn på mobilen, gjett på TV-en',bloff:'Lyv så de andre tror deg',pipe:'Finalen: trykk fort, unngå kullet'};
+function menuUI(){for(const b of $('mgrid').children){const ok=can(b.dataset.k);b.classList.toggle('no',!ok);b.children[1].children[1].textContent=ok?MENU[b.dataset.k]:'Trenger minst to mobiler'}}
+function menu(){if(S.st!=='lobby')lobby();menuOn=true;fromMenu=true;$('gmsg').textContent='Klikk på et spill for å prøve det.';if(!$('mgrid').children.length)for(const k in MENU){const b=document.createElement('button');b.type='button';b.dataset.k=k;b.innerHTML='<img alt="" width="480" height="270"><span><b></b><i></i></span>';b.firstChild.src=`bilder/${k}.jpg`;b.children[1].firstChild.textContent=games[k].name;b.onclick=()=>start(k);$('mgrid').append(b)}menuUI();show('menu')}
+// leaving a single game started from the menu goes back to the menu
+const leave=()=>{const m=fromMenu&&S.single;lobby();if(m)menu()};
+function start(key){const len=games[key]?key:cfg.len,msg=t=>{const e=$(menuOn?'gmsg':'msg');e.hidden=false;e.textContent=t};if(!menuOn&&S.st==='lobby')fromMenu=false;audio();const l=[0,1,2,3].filter(i=>kind(i)!=='off');if(l.length<2){msg(menuOn?'Dere må være minst to nisser. Gå tilbake og trykk på en som ikke er med.':'Dere må være minst to nisser. Trykk på en som ikke er med.');return}if(games[len]&&!can(len)){msg(`${games[len].name} spilles på mobilene. Minst to må skanne koden på startskjermen, og ingen kan bruke tastatur.`);return}$('msg').hidden=true;menuOn=false;awake();forget();document.activeElement?.blur();
+S.P=l.map(i=>({i,name:nameOf(i),pts:0}));S.stat=[];S.played=[];S.round=0;S.single=games[len]?len:'';S.rounds=S.single?1:+len;S.twist=S.single?[]:plan(S.rounds);openGame(S.single||pick(pool().filter(k=>!games[k].phones)))}
 let known=[];try{known=JSON.parse(localStorage.getItem('nbSett'))||[]}catch(e){}
 function openGame(key){S.key=key;S.st='card';S.cardAt=performance.now()+900;keep();S.turn++;names(true);const g=games[key],duo=S.P.some(p=>p.name!==p.team),tw=S.twist.includes(S.round)&&!g.final&&!S.single;S.tw=tw?pick(FITS[key]):'';light();S.ready.clear();S.soon=duo?12:8;S.auto=anyPad()?known.includes(key)?S.soon:35:1e9;fresh();io.practice=true;for(const q of inp)q.hits=0;hudInit();
 if(g.frame)hall(S.P.map(p=>({i:p.i})));else{S.g=g.build(root,S.P,io);aim({...S.g.cam,top:S.g.cam.ptop||70,bottom:()=>innerHeight*.33})}
@@ -86,20 +93,22 @@ const aw=[],best=(k,f)=>{const q=S.P.map(p=>({p,n:S.stat[p.i]?.[k]||0})).sort((a
 if(S.played.includes('vekk')||S.key==='vekk'){const q=S.P.filter(p=>!S.stat[p.i]?.tatt);if(q.length&&q.length<S.P.length)aw.push('Årets listefot: '+q.map(p=>p.name).join(' og ')+', aldri tatt');else best('tatt',(n,k)=>`Årets klossmajor: ${n}, tatt ${k} ${ga(k)}`)}
 best('ring',(n,k)=>`Årets ringmester: ${n}, ${k} ${k===1?'ring':'ringer'} i Brøytekrigen`);best('velt',(n,k)=>`Årets råkjører: ${n}, veltet andre ${k} ${ga(k)}`);best('dytt',(n,k)=>`Årets dytter: ${n}, dyttet ut ${k}`);best('krasj',(n,k)=>`Årets bulk: ${n}, ${k} ${k===1?'krasj':'krasjer'}`);best('ras',(n,k)=>`Årets rasmester: ${n}, ${k} ras`);best('perfekt',(n,k)=>`Årets pakkemester: ${n}, ${k} perfekte`);best('rask',(n,k)=>`Kjappest i finalen: ${n}, raskest ${k} ${ga(k)}`);best('kull',n=>`Fikk mest kull: ${n}`);best('treff',(n,k)=>`Årets snøballkaster: ${n}, ${k} treff`);best('avsl',(n,k)=>`Årets detektiv: ${n}, avslørte ${k}`);best('pakke',(n,k)=>`Årets langfinger: ${n}, tok ${k} ${k===1?'pakke':'pakker'}`);best('tegnet',(n,k)=>`Årets kunstner: ${n}, ${k} ${k===1?'riktig':'riktige'} svar på tegningene`);best('gjett',(n,k)=>`Årets tegnetyder: ${n}, gjettet ${k} riktig`);best('lurt',(n,k)=>`Årets løgner: ${n}, lurte andre ${k} ${ga(k)}`);best('sann',(n,k)=>`Vanskeligst å lure: ${n}, fant sannheten ${k} ${ga(k)}`);best('feil',(n,k)=>`Tok feil nisse: ${n}, ${k} ${ga(k)}`);
 while(aw.length>4)aw.splice(Math.random()*aw.length|0,1);aw.forEach(li);
-const h=r.filter(o=>human(o.p.i)),z=h.length>1?h.at(-1):null;$('wp').hidden=!z||S.single;if(z)$('wp').textContent=`${z.p.name} ${pick(PENALTY)}.`;setTune('deilig');sfx('win');show('pall');tell()}
+const h=r.filter(o=>human(o.p.i)),z=h.length>1?h.at(-1):null;$('wp').hidden=!z||S.single;if(z)$('wp').textContent=`${z.p.name} ${pick(PENALTY)}.`;$('wm').hidden=!S.single;setTune('deilig');sfx('win');show('pall');tell()}
 
 /* ---------- Brøytekrigen runs unchanged in its own frame ---------- */
 let frame=null,frameT=0;
 function openFrame(){NB.outdoors(true);window.NB_FEST={names:[0,1,2,3].map(i=>S.P.find(p=>p.i===i)?.name||turnOf(nameOf(i))),modes:[0,1,2,3].map(i=>!S.P.some(p=>p.i===i)?2:human(i)?0:1),pad:i=>pads[i]?{peer:pads[i].peer,id:pads[i].id,name:turnOf(nameOf(i)),get s(){return pads[i]?.s||0}}:null,bot:i=>!human(i),ac:NB.ctx(),mute:cfg.mute,lvl:cfg.lvl,
-done:(s,ring)=>{S.P.forEach(p=>{(S.stat[p.i]||={}).ring=ring[p.i]||0});finish(S.P.map(p=>s[p.i]??-1))},quit:()=>{closeFrame();lobby()}};
-frame=document.createElement('iframe');frame.src='broyt.html?v=6e064da8';frame.title='Brøytekrigen';frame.allow='fullscreen';frame.onload=()=>frame?.contentWindow.focus();$('frame').append(frame);$('frame').hidden=false;frameT=0;setTune(null)}
+done:(s,ring)=>{S.P.forEach(p=>{(S.stat[p.i]||={}).ring=ring[p.i]||0});finish(S.P.map(p=>s[p.i]??-1))},quit:()=>{closeFrame();leave()}};
+frame=document.createElement('iframe');frame.src='broyt.html?v=b1a0bcf9';frame.title='Brøytekrigen';frame.allow='fullscreen';frame.onload=()=>frame?.contentWindow.focus();$('frame').append(frame);$('frame').hidden=false;frameT=0;setTune(null)}
 function closeFrame(){if(frame){frame.remove();frame=null}$('frame').hidden=true;window.NB_FEST=null}
 const inner=()=>{try{return frame?.contentWindow?.brøyt||null}catch(e){return null}};
 const FXT={ice:'Frosset!',stun:'Au!',dizzy:'Omvendt styring!',ring:'Ring! Alt inni er ditt',big:'Kjempeplog!',fast:'Reinsdyrfart!'};
 
 /* ---------- pause ---------- */
 function pause(){if(S.st==='play'&&frame){inner()?.pause?.();return}if(S.st==='play'||S.st==='count'){S.was=S.st;S.st='pause';show('pause');$('resume').focus()}else if(S.st==='pause'){S.st=S.was;show('');document.activeElement?.blur()}tell()}
-const next=()=>{if(performance.now()<S.lock)return;if(S.st==='lobby')start();else if(S.st==='card')begin();else if(S.st==='score')onward();else if(S.st==='pall')lobby();else if(S.st==='pause')pause()};
+// one game alone can be played again at once, a whole evening starts from the lobby
+const again=()=>{if(S.single)start(S.single);else lobby()};
+const next=()=>{if(performance.now()<S.lock)return;if(S.st==='lobby'){if(menuOn)menuOn=false;start()}else if(S.st==='card')begin();else if(S.st==='score')onward();else if(S.st==='pall')again();else if(S.st==='pause')pause()};
 
 /* ---------- phones ---------- */
 let sent='',sentT=0;const newest={},seen={};
@@ -115,7 +124,7 @@ const k=+v.k||0;if(k>d.k){d.k=k;if(S.st==='card'){if(performance.now()<S.cardAt)
 if(typeof v.v==='string'&&v.v!==d.v){d.v=v.v;const[a,b]=v.v.split(':');if(S.st==='pick'&&S.pick.i===i&&a===S.pick.id)choose(S.pick.o[+b]);else if(S.st==='play')S.g?.answer?.(i,a,+b)}
 if(S.g?.ink&&typeof v.di==='string'&&typeof v.d==='string'&&v.d.length<=1200&&v.d.length%4===0&&/^[0-9a-z!_]+$/.test(v.d))S.g.ink(i,v.di,+v.do||0,v.d);
 if(S.g?.write&&typeof v.w==='string'&&typeof v.wi==='string'&&S.st==='play')S.g.write(i,v.wi,v.w)}
-if(ch){if(S.st==='lobby')slots();if(S.st==='card')readyUI();tell()}}
+if(ch){if(S.st==='lobby')slots();if(menuOn)menuUI();if(S.st==='card')readyUI();tell()}}
 // what every phone should show right now
 function phone(i){const p=S.P.find(p=>p.i===i),st=S.st;if(st==='lobby')return{m:'vent',t:'Du er med!',k:'Start spillet'};if(!p)return{m:'vent',t:'Bli med i neste runde'};
 if(st==='card'){const r=S.ready.has(i),g=games[S.key],b=g.frame?{m:'styr'}:S.g.phone(p);return{...b,t:b.m==='styr'?(r?'Venter på de andre':'Venstre og høyre svinger. Trykk Klar!'):b.m==='vent'?(r?'Venter på de andre':'Les reglene på TV-en og trykk Klar'):r?'Venter på de andre. Øv i mens!':'Prøv! Trykk Klar når du skjønner det',...(p.name!==p.team||S.tw?{t:(p.name!==p.team?p.name+' spiller nå! ':'')+(S.tw?TW[S.tw][0]+' ':'')+(r?'Venter på de andre':'Trykk Klar')}:{}),k:r||performance.now()<S.cardAt?'':'Klar!'}}
@@ -133,14 +142,14 @@ function slotUI(i){const k=kind(i),n=$('name'+i),b=$('mode'+i);b.disabled=n.disa
 const muteUI=()=>{NB.setMute(cfg.mute);for(const e of document.querySelectorAll('.mute'))e.textContent=cfg.mute?'Lyd av':'Lyd på'};for(const e of document.querySelectorAll('.mute'))e.onclick=()=>{audio();cfg.mute=!cfg.mute;save();muteUI();e.blur()};
 for(const k of['lvl','len']){$(k).value=cfg[k];if(!$(k).value)$(k).selectedIndex=0;$(k).onchange=e=>{cfg[k]=k==='lvl'?+e.target.value:e.target.value;save()}}
 $('sun').value=gfx.sun;$('sun').onchange=e=>{gfx.sun=+e.target.value;quality()};$('gfx').value=gfx.mode;$('gfx').onchange=e=>{gfx.mode=e.target.value;if(gfx.mode==='auto')gfx.lvl=0;quality()};
-$('start').onclick=start;$('again').onclick=resume;$('cgo').onclick=begin;$('sn').onclick=onward;$('wn').onclick=()=>{if(performance.now()>S.lock)lobby()};$('resume').onclick=$('pbtn').onclick=pause;for(const e of document.querySelectorAll('.home'))e.onclick=lobby;
+$('start').onclick=()=>start();$('games').onclick=menu;$('mback').onclick=lobby;$('wm').onclick=()=>{if(performance.now()>S.lock)menu()};$('again').onclick=resume;$('cgo').onclick=begin;$('sn').onclick=onward;$('wn').onclick=()=>{if(performance.now()>S.lock)again()};$('resume').onclick=$('pbtn').onclick=pause;for(const e of document.querySelectorAll('.home'))e.onclick=leave;
 const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement,fsOk=document.fullscreenEnabled||document.webkitFullscreenEnabled;$('full').hidden=!fsOk;
 async function full(){try{if(fsEl())await(document.exitFullscreen||document.webkitExitFullscreen).call(document);else{const e=document.documentElement;await(e.requestFullscreen||e.webkitRequestFullscreen).call(e)}}catch(e){$('msg').hidden=false;$('msg').textContent='Nettleseren tillot ikke fullskjerm. Prøv F11.'}}
 $('full').onclick=()=>{full();$('full').blur()};document.addEventListener('fullscreenchange',()=>$('full').textContent=fsEl()?'Avslutt fullskjerm':'Fullskjerm');
 const stickNow=()=>!!games[S.key]?.stick,seatOf=c=>stickNow()?KEYS5.findIndex(k=>k.includes(c)):KEYS.findIndex(k=>k[0]===c||k[1]===c);
-addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName)){if(e.key==='Enter'&&S.st==='lobby'&&!e.repeat)start();return}if(e.code==='Escape'){pause();return}if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&fsOk&&S.st==='lobby'){full();return}
+addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName)){if(e.key==='Enter'&&S.st==='lobby'&&!e.repeat)start();return}if(e.code==='Escape'){if(menuOn)lobby();else pause();return}if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&fsOk&&S.st==='lobby'){full();return}
 const i=seatOf(e.code);if(i>=0&&running()){e.preventDefault();if(!e.repeat){if(!pads[i]&&cfg.modes[i]==='key'&&!anyPad())chosen[i]=true;if(!pads[i]&&(!stickNow()||KEYS5[i][4]===e.code))inp[i].hits++;down.add(e.code)}return}
-if((e.code==='Space'||e.code==='Enter')&&!e.repeat&&e.target.tagName!=='BUTTON'){e.preventDefault();if(S.st!=='pick')next()}});
+if((e.code==='Space'||e.code==='Enter')&&!e.repeat&&e.target.tagName!=='BUTTON'&&!menuOn){e.preventDefault();if(S.st!=='pick')next()}});
 addEventListener('keyup',e=>down.delete(e.code));addEventListener('blur',()=>down.clear());document.addEventListener('visibilitychange',()=>{if(document.hidden&&(S.st==='play'||S.st==='count')&&!frame)pause()});
 
 /* ---------- loop ---------- */
@@ -152,7 +161,7 @@ if(S.st==='count'){const a=Math.ceil(S.count-.4);S.count-=dt;const b=Math.ceil(S
 if(S.st==='play'||S.st==='card'&&S.g){S.pt=(S.pt||0)+dt;acc=Math.min(acc+dt*(S.tw==='fart'?1.6:1),.16);while(acc>=1/60&&S.g){S.g.step(1/60);acc-=1/60}}
 if(S.st!=='pause')S.g?.draw(S.t,dt);stage?.draw(S.t);if(S.g)hud(dt);if(shoutT>0&&(shoutT-=dt)<=0)$('shout').textContent='';render(S.st==='pause'?0:dt,S.t);if(S.st==='play'&&S.g?.done)finish(S.P.map(p=>S.g.score(p)))}
 addEventListener('pointerdown',audio);addEventListener('keydown',audio);
-muteUI();lobby();NB.S=S;NB.shell={start,begin,onward,choose,lobby,openGame,pads,kind,cfg,io,finish,get frame(){return frame},inner};
+muteUI();lobby();NB.S=S;NB.shell={start,menu,begin,onward,choose,lobby,openGame,pads,kind,cfg,io,finish,get frame(){return frame},inner};
 if(!touchy||innerWidth>900)host();else{$('phmsg').innerHTML='Åpne denne siden på en PC. <a href="mobil.html">Bruk mobilen som kontroller</a>'}
 requestAnimationFrame(t=>{prev=t;loop(t)});
 }
