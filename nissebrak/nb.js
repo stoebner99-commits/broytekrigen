@@ -92,7 +92,7 @@ const h=r.filter(o=>human(o.p.i)),z=h.length>1?h.at(-1):null;$('wp').hidden=!z||
 let frame=null,frameT=0;
 function openFrame(){NB.outdoors(true);window.NB_FEST={names:[0,1,2,3].map(i=>S.P.find(p=>p.i===i)?.name||turnOf(nameOf(i))),modes:[0,1,2,3].map(i=>!S.P.some(p=>p.i===i)?2:human(i)?0:1),pad:i=>pads[i]?{peer:pads[i].peer,id:pads[i].id,name:turnOf(nameOf(i)),get s(){return pads[i]?.s||0}}:null,bot:i=>!human(i),ac:NB.ctx(),mute:cfg.mute,lvl:cfg.lvl,
 done:(s,ring)=>{S.P.forEach(p=>{(S.stat[p.i]||={}).ring=ring[p.i]||0});finish(S.P.map(p=>s[p.i]??-1))},quit:()=>{closeFrame();lobby()}};
-frame=document.createElement('iframe');frame.src='broyt.html?v=550b584f';frame.title='Brøytekrigen';frame.allow='fullscreen';frame.onload=()=>frame?.contentWindow.focus();$('frame').append(frame);$('frame').hidden=false;frameT=0;setTune(null)}
+frame=document.createElement('iframe');frame.src='broyt.html?v=7d7efe95';frame.title='Brøytekrigen';frame.allow='fullscreen';frame.onload=()=>frame?.contentWindow.focus();$('frame').append(frame);$('frame').hidden=false;frameT=0;setTune(null)}
 function closeFrame(){if(frame){frame.remove();frame=null}$('frame').hidden=true;window.NB_FEST=null}
 const inner=()=>{try{return frame?.contentWindow?.brøyt||null}catch(e){return null}};
 const FXT={ice:'Frosset!',stun:'Au!',dizzy:'Omvendt styring!',ring:'Ring! Alt inni er ditt',big:'Kjempeplog!',fast:'Reinsdyrfart!'};

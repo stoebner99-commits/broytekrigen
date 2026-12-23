@@ -4,7 +4,7 @@ const {T,TAU,rnd,clamp,pick,COL,hex,sfx,M,mat,glow,add,sph,cyl,box,cone,rbox,gro
 const hyp=Math.hypot,O=new T.Object3D(),N=300,HW=2.25,CR=.92,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),mod=i=>(i%N+N)%N;
 const LAPS=5,PRE=['1.','2.','3.','4.'],ITEM={ball:'Snøball!',skall:'Slipp skall!',turbo:'Turbo!',stjerne:'Stjerne!'};
 // closed courses. Both have a crossing in the middle, where the traffic meets
-const COURSES=[t=>[17.2*Math.sin(t),7.9*Math.sin(2*t)],t=>[17.4*Math.sin(t)+.7*Math.sin(3*t),8.1*Math.sin(2*t)*(1-.16*Math.cos(t))],t=>[17*Math.sin(t)-1.5*Math.sin(3*t),7.6*Math.sin(2*t)+.9*Math.sin(4*t)]];
+const COURSES=[t=>[17.2*Math.sin(t),7.9*Math.sin(2*t)],t=>[17.4*Math.sin(t)+.7*Math.sin(3*t),7.4*Math.sin(2*t)*(1-.16*Math.cos(t))],t=>[17*Math.sin(t)-1.5*Math.sin(3*t),7.6*Math.sin(2*t)+.9*Math.sin(4*t)]];
 function course(){const f=pick(COURSES),mx=pick([-1,1]),mz=pick([-1,1]),raw=[],n=3000;let L=0,p=null;const cum=[];for(let k=0;k<=n;k++){const[x,z]=f(k/n*TAU+.62);const q=[x*mx,z*mz];if(p)L+=hyp(q[0]-p[0],q[1]-p[1]);cum.push(L);raw.push(q);p=q}
 const P=[];let k=0;for(let i=0;i<N;i++){const s=i/N*L;while(cum[k+1]<s)k++;const u=(s-cum[k])/(cum[k+1]-cum[k]||1);P.push({x:raw[k][0]+(raw[k+1][0]-raw[k][0])*u,z:raw[k][1]+(raw[k+1][1]-raw[k][1])*u})}
 P.forEach((a,i)=>{const b=P[mod(i+1)],c=P[mod(i-1)],d=hyp(b.x-c.x,b.z-c.z);a.tx=(b.x-c.x)/d;a.tz=(b.z-c.z)/d;a.nx=-a.tz;a.nz=a.tx;a.a=Math.atan2(a.tx,a.tz)});return{P,L,ds:L/N}}
@@ -42,7 +42,7 @@ function draw3(q){const r=place(q)/Math.max(1,G.length-1),u=Math.random();return
 function use(q){const k=q.item;q.item='';q.bt=rnd(.8,2.4);if(k==='turbo'){q.turbo=1.5;sfx('go')}else if(k==='stjerne'){q.star=4.5;q.spin=0;sfx('perfect')}
 else if(k==='skall'){const o=shell(root);o.scale.setScalar(1.5);const c=Math.sin(q.a),s=Math.cos(q.a);o.position.set(q.x-c*2,.1,q.z-s*2);skins.push({x:o.position.x,z:o.position.z,q,t:0,o});if(skins.length>8)root.remove(skins.shift().o);sfx('pop')}
 else{const c=C[q.at],l=clamp((q.x-c.x)*c.nx+(q.z-c.z)*c.nz,-1.7,1.7),o=add(root,sph(.42,12),M.snow,q.x,.5,q.z);balls.push({x:q.x,z:q.z,at:q.at,s:q.at+1.6/ds,l,q,t:0,o});sfx('whoosh')}}
-return{track:next,cars:G,balls,skins,get left(){return left},get done(){return done>1.8},cam:{dir:[0,1.22,1],at:[0,0,0],pts:[[-20.4,0,10.6],[20.4,0,10.6],[-20.4,1,-10.6],[20.4,1,-10.6]]},
+return{track:next,cars:G,balls,skins,get left(){return left},get done(){return done>1.8},cam:{dir:[0,1.22,1],at:[0,0,0],pts:[[-20.4,0,11.7],[20.4,0,11.7],[-20.4,1,-11.7],[20.4,1,-11.7]]},
 step(dt){const fin=G.filter(q=>q.end).length;if(left!==null&&!done){left=Math.max(0,left-dt);if(left<=0||fin===G.length){done=.01;sfx('end')}}if(done)done+=dt;const t=left===null?0:80-left;out+=dt;
 for(const b of boxes)if(b.t>0)b.t-=dt;
 for(const q of G){const taps=io.take(q.i),c=C[q.at];q.inv-=dt;q.star-=dt;q.turbo-=dt;q.slip-=dt;q.bump-=dt;
