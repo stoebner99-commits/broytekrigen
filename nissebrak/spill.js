@@ -73,7 +73,7 @@ const sx=q=>Math.sin(q.sw)*2.15;
 return{get left(){return left},get done(){return done>1.8},cam:{dir:[0,.1,1],at:[0,7.4,0],pts:[[-13.9,0,2],[14.4,0,2],[0,GOAL+3.4,0]]},
 step(dt){clock+=dt;const over=!io.practice&&(left<=0||G.some(q=>q.fin));if(left!==null&&!over)left=Math.max(0,left-dt);if(over){if(!done)sfx('end');done+=dt}
 for(const q of G){const hit=io.take(q.i);for(const o of q.loose){o.t+=dt;o.vy-=20*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.z+=o.vz*dt;o.r+=o.vr*dt;if(o.y<.5){o.y=.5;o.vy*=-.3;o.vx*=.6;o.vz*=.6;o.vr*=.5}}q.loose=q.loose.filter(o=>o.t<2.4);
-if(over)continue;if(q.drop){q.drop.v+=60*dt;q.drop.y-=q.drop.v*dt;const y=yOf(q.l.length);if(q.drop.y<=y){const x=q.drop.x;q.drop=null;q.wait=Math.max(q.wait,.22);land(q,x);newAim(q)}continue}
+if(over)continue;if(q.drop){q.drop.v+=60*dt;q.drop.y-=q.drop.v*dt;const y=yOf(q.l.length);if(q.drop.y<=y){const x=q.drop.x;q.drop=null;q.wait=Math.max(q.wait,.22);land(q,x);newAim(q);/* the next one swings in from the edge, so hammering the button only misses */q.edge=-(q.edge||1);q.sw=q.edge*Math.PI/2}continue}
 if(q.wait>0){q.wait-=dt;continue}const o=sx(q);q.sw+=W(q)*dt;let go=hit>0;if(!io.human(q.i)){q.think-=dt;const a=clamp(q.aim,-1.9,1.9);go=q.think<0&&(o-a)*(sx(q)-a)<=0}
 if(go){q.drop={x:sx(q),y:yOf(q.l.length)+2.1,v:4};sfx('whoosh')}}},
 draw(t){n=0;for(const q of G){const lean=Math.sin(t*2.3+q.i)*q.lean;q.l.forEach((it,k)=>{const a=lean*(k/6);put(q.x+it.x+a*k*.5,yOf(k),0,-a*.3,0,it.c)});for(const o of q.loose)put(q.x+o.x,o.y,o.z,o.r,o.r*.4,o.c);

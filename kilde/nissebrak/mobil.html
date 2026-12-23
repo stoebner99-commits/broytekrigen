@@ -70,5 +70,5 @@ s.onpointermove=e=>{if(e.pointerId!==pid)return;let x=e.clientX-ox,y=e.clientY-o
 const end=e=>{if(e.pointerId!==pid)return;pid=null;center();if(my.x||my.y){my.x=my.y=0;send()}};for(const n of['pointerup','pointercancel','lostpointercapture'])s.addEventListener(n,end);s.oncontextmenu=e=>e.preventDefault()}
 document.addEventListener('touchmove',e=>{if(!e.target.closest('#opts'))e.preventDefault()},{passive:false});document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{free();if(!document.hidden&&net)awake()});addEventListener('blur',free);
-$('go').onclick=()=>{my.k++;send()};$('quit').onclick=()=>{net?.leave();net=null;scr=null;mode='';lock?.release?.();fromHash();draw()};
+$('go').onclick=()=>{my.k++;send()};let sure=0;$('quit').onclick=()=>{/* a stray thumb must not throw anyone out */if(Date.now()>sure){sure=Date.now()+2500;$('quit').textContent='Sikker?';setTimeout(()=>$('quit').textContent='Avslutt',2500);return}sure=0;net?.leave();net=null;scr=null;mode='';lock?.release?.();fromHash();draw()};
 }</script></body></html>

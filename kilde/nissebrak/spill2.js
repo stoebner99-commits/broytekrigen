@@ -19,9 +19,9 @@ const ball=add(g,sph(.24,10),M.snow,.62,1.05,.35),cr=crown(g.userData.head);cr.p
 const BN=48,balls=new T.InstancedMesh(new T.SphereGeometry(1,12,9),M.snow,BN);balls.castShadow=true;balls.frustumCulled=false;root.add(balls);let fly=[];
 const gold=group(root);add(gold,sph(.8,16),mat(0xffe08a,{emissive:0xffb020,emissiveIntensity:.55}));halo(gold,0,0,0,5,0xffc84a,.6);gold.visible=false;let gt=6,gp=null;
 let left=io.practice?null:60,done=0;const lead=()=>{const s=[...G].sort((a,b)=>b.pts-a.pts);return s[0].pts>=3&&s[0].pts>(s[1]?.pts||0)?s[0]:null};let first=null;
-function toss(q,assist){let a=q.a;if(assist){let m=.5;for(const o of G){if(o===q||o.inv>0)continue;const d=hyp(o.x-q.x,o.z-q.z);if(d>15)continue;let e=Math.atan2(o.x-q.x,o.z-q.z)-q.a;e=Math.atan2(Math.sin(e),Math.cos(e));if(Math.abs(e)<m){m=Math.abs(e);a=q.a+e}}}
-q.a=a;q.ammo--;q.cd=.28;q.thr=.25;const r=q.big?.85:.27,v=q.big?13:17;fly.push({q,x:q.x+Math.sin(a)*.8,z:q.z+Math.cos(a)*.8,vx:Math.sin(a)*v,vz:Math.cos(a)*v,r,big:q.big,t:0,got:new Set()});if(fly.length>BN)fly.shift();if(q.big){q.big=false;kick(.15)}sfx('whoosh')}
-return{get left(){return left},get done(){return done>1.6},cam:{dir:[0,1.05,1],at:[0,0,0],pts:[[-14.4,0,8.6],[14.4,0,8.6],[-14.4,1,-8.6],[14.4,1,-8.6]]},
+function toss(q,assist){let a=q.a;if(assist){let m=.24;for(const o of G){if(o===q||o.inv>0)continue;const d=hyp(o.x-q.x,o.z-q.z);if(d>15)continue;let e=Math.atan2(o.x-q.x,o.z-q.z)-q.a;e=Math.atan2(Math.sin(e),Math.cos(e));if(Math.abs(e)<m){m=Math.abs(e);a=q.a+e}}}
+q.ammo--;q.cd=.28;q.thr=.25;const r=q.big?.85:.27,v=q.big?13:17;fly.push({q,x:q.x+Math.sin(a)*.8,z:q.z+Math.cos(a)*.8,vx:Math.sin(a)*v,vz:Math.cos(a)*v,r,big:q.big,t:0,got:new Set()});if(fly.length>BN)fly.shift();if(q.big){q.big=false;kick(.15)}sfx('whoosh')}
+return{get note(){return left!==null&&left<15&&left>0?'Snøstorm!':''},get left(){return left},get done(){return done>1.6},cam:{dir:[0,1.05,1],at:[0,0,0],pts:[[-14.4,0,8.6],[14.4,0,8.6],[-14.4,1,-8.6],[14.4,1,-8.6]]},
 step(dt){const over=left!==null&&left<=0;if(left!==null&&!over)left=Math.max(0,left-dt);if(over){if(!done)sfx('end');done+=dt}const storm=left!==null&&left<15;
 for(const o of obs){o.sq=Math.max(0,o.sq-dt*4);if(o.off&&(o.t-=dt)<0&&!G.some(q=>hyp(q.x-o.x,q.z-o.z)<2.4)){o.off=false;o.hp=HP}}
 gt-=dt;if(gt<0&&!gp&&!over){gp={x:rnd(-9,9),z:rnd(-5,5)};if(obs.some(o=>hyp(o.x-gp.x,o.z-gp.z)<2.4))gp=null;else sfx('pop')}
@@ -29,8 +29,8 @@ first=lead();
 for(const q of G){const hits=io.take(q.i);q.inv-=dt;q.cd-=dt;q.thr-=dt;q.x+=q.kx*dt;q.z+=q.kz*dt;q.kx*=1-Math.min(1,dt*6);q.kz*=1-Math.min(1,dt*6);
 if(q.ammo<3&&(q.re+=dt*(storm?2.6:1))>.95){q.ammo++;q.re=0}if(q.stun>0){q.stun-=dt;q.v=0;fence(q,W,D,obs,.6);if(q.stun<=0)burst(q.x,1.2,q.z,16,'#ffffff',5);continue}
 let x=0,z=0,go=hits>0;if(over)go=false;else if(io.human(q.i)){const s=io.stick(q.i);x=s.x;z=s.y}else{q.bt-=dt;const t=near(G,q,40,o=>o.stun<=0);if(t){const dx=t.x-q.x,dz=t.z-q.z,d=hyp(dx,dz)||1,k=d>7.5?1:d<4?-.8:.1;x=dx/d*k-dz/d*q.side*.75;z=dz/d*k+dx/d*q.side*.75;if(gp&&!q.big&&hyp(gp.x-q.x,gp.z-q.z)<8){x=gp.x-q.x;z=gp.z-q.z}
-if(q.bt<0&&q.ammo>0&&d<11.5){q.bt=rnd(.9,2.4)*LV[io.lvl];q.a=Math.atan2(dx,dz)+(Math.random()-.5)*.8*LV[io.lvl];q.hold=.2;go=true;if(Math.random()<.35)q.side*=-1}}if(Math.abs(q.x)>W-.2||Math.abs(q.z)>D-.2){if(!q.turn){q.side*=-1;q.turn=true}}else q.turn=false}
-const m=hyp(x,z);q.v=0;if(m>.2){const n=Math.min(1,m);q.v=n;q.x+=x/m*n*6.6*dt;q.z+=z/m*n*6.6*dt;if((q.hold=(q.hold||0)-dt)<=0)q.a=Math.atan2(x,z)}fence(q,W,D,obs,.6);
+if(q.bt<0&&q.ammo>0&&d<11.5){q.bt=rnd(.9,2.4)*LV[io.lvl];/* whoever stands still is easy to hit */q.a=Math.atan2(dx,dz)+(Math.random()-.5)*.8*LV[io.lvl]*(t.still>1.2?.25:1);q.hold=.2;go=true;if(Math.random()<.35)q.side*=-1}}if(Math.abs(q.x)>W-.2||Math.abs(q.z)>D-.2){if(!q.turn){q.side*=-1;q.turn=true}}else q.turn=false}
+const m=hyp(x,z);q.v=0;q.still=m>.2?0:(q.still||0)+dt;if(m>.2){const n=Math.min(1,m);q.v=n;q.x+=x/m*n*6.6*dt;q.z+=z/m*n*6.6*dt;if((q.hold=(q.hold||0)-dt)<=0)q.a=Math.atan2(x,z)}fence(q,W,D,obs,.6);
 if(go&&q.cd<=0){if(q.ammo>0||q.big){if(q.big)q.ammo++;toss(q,io.human(q.i))}else if(io.human(q.i)){io.pop(q.i,'Tom!');q.cd=.3}}
 if(gp&&hyp(gp.x-q.x,gp.z-q.z)<1.5){q.big=true;gp=null;gt=rnd(8,12);sfx('perfect');io.pop(q.i,'Kjempeball!')}}
 for(const b of fly){b.t+=dt;b.x+=b.vx*dt;b.z+=b.vz*dt;const o=obs.find(o=>!o.off&&!b.got.has(o)&&hyp(o.x-b.x,o.z-b.z)<o.r+b.r*.5);if(o){b.got.add(o);o.hp-=b.big?HP:1;o.sq=1;burst(b.x,1,b.z,12,'#ffffff',4);sfx('splat');if(o.hp<=0){o.off=true;o.t=8;burst(o.x,1,o.z,34,['#ffffff','#bfdcff'],7);sfx('crash')}if(!b.big)b.t=9}

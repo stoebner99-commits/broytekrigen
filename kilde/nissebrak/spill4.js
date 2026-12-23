@@ -42,7 +42,7 @@ function draw3(q){const r=place(q)/Math.max(1,G.length-1),u=Math.random();return
 function use(q){const k=q.item;q.item='';q.bt=rnd(.8,2.4);if(k==='turbo'){q.turbo=1.5;sfx('go')}else if(k==='stjerne'){q.star=4.5;q.spin=0;sfx('perfect')}
 else if(k==='skall'){const o=shell(root);o.scale.setScalar(1.5);const c=Math.sin(q.a),s=Math.cos(q.a);o.position.set(q.x-c*2,.1,q.z-s*2);skins.push({x:o.position.x,z:o.position.z,q,t:0,o});if(skins.length>8)root.remove(skins.shift().o);sfx('pop')}
 else{const c=C[q.at],l=clamp((q.x-c.x)*c.nx+(q.z-c.z)*c.nz,-1.7,1.7),o=add(root,sph(.42,12),M.snow,q.x,.5,q.z);balls.push({x:q.x,z:q.z,at:q.at,s:q.at+1.6/ds,l,q,t:0,o});sfx('whoosh')}}
-return{track:next,cars:G,balls,skins,get left(){return left},get done(){return done>1.8},cam:{dir:[0,1.22,1],at:[0,0,0],pts:[[-20.4,0,11.7],[20.4,0,11.7],[-20.4,1,-11.7],[20.4,1,-11.7]]},
+return{get note(){return said?'Siste runde!':''},track:next,cars:G,balls,skins,get left(){return left},get done(){return done>1.8},cam:{dir:[0,1.22,1],at:[0,0,0],pts:[[-20.4,0,11.7],[20.4,0,11.7],[-20.4,1,-11.7],[20.4,1,-11.7]]},
 step(dt){const fin=G.filter(q=>q.end).length;if(left!==null&&!done){left=Math.max(0,left-dt);if(left<=0||fin===G.length){done=.01;sfx('end')}}if(done)done+=dt;const t=left===null?0:80-left;out+=dt;
 for(const b of boxes)if(b.t>0)b.t-=dt;
 for(const q of G){const taps=io.take(q.i),c=C[q.at];q.inv-=dt;q.star-=dt;q.turbo-=dt;q.slip-=dt;q.bump-=dt;

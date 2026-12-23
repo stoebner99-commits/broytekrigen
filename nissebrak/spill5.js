@@ -18,11 +18,11 @@ const G=PL.map((p,k)=>{const c=hex(COL[p.i]),g=group(root,0,0,0,1.1),b=group(g),
 add(b,cyl(.78,.9,.5,20),m,0,.45,0).scale.z=1.2;const ring=add(b,new T.TorusGeometry(.92,.17,10,26),M.dark,0,.32,0,Math.PI/2);ring.scale.y=1.2;add(b,rbox(1.05,.6,.22,.1),m,0,.95,-.75);for(const s of[-1,1])add(b,sph(.14,10),M.warm,s*.4,.55,1);add(b,cyl(.035,.035,2.6,6),M.grey,0,1.9,-.95);weld(b);const bulb=add(g,sph(.13,8),glow(0xffe27a,2),0,3.2,-.95);bulb.castShadow=false;
 const f=nisse(g,c,0,.4,-.12,.78,{blob:false}),cr=crown(f.userData.head);cr.position.y=.42;cr.visible=false;return{p,i:p.i,k,x:0,z:0,y:TOP,vx:0,vz:0,vy:0,a:0,out:0,cd:0,tb:0,by:null,byT:0,bump:0,pts:0,falls:0,won:0,ice:4,bt:rnd(.5,1.5),side:pick([-1,1]),g,f,cr,bulb}});
 function spawn(q,k){const a=(k+.5)/n*TAU+.4;q.x=Math.cos(a)*6;q.z=Math.sin(a)*6;q.a=Math.atan2(-q.x,-q.z);q.y=TOP;q.vx=q.vz=q.vy=q.out=q.tb=0;q.cd=.6;q.by=null;q.ice=4}
-function fresh(){core=1;clock=0;nextT=4.5;downs=0;phase='kjor';pt=round||io.practice?1.3:0;for(const s of secs){s.gone=false;s.t=s.y=0;s.o.visible=true;s.o.material=s.m;s.o.position.set(0,.05,0);s.o.rotation.set(0,0,0)}const o=G.map((_,i)=>i).sort(()=>Math.random()-.5);G.forEach((q,k)=>{spawn(q,o[k]);if(round&&!io.practice)io.pop(q.i,'Runde '+(round+1))})}
+function fresh(){core=1;clock=0;nextT=4.5;downs=0;phase='kjor';pt=round||io.practice?1.3:0;for(const s of secs){s.gone=false;s.t=s.y=0;s.o.visible=true;s.o.material=s.m;s.o.position.set(0,.05,0);s.o.rotation.set(0,0,0)}const o=G.map((_,i)=>i).sort(()=>Math.random()-.5);G.forEach((q,k)=>spawn(q,o[k]))}
 fresh();
 const alive=()=>G.filter(q=>!q.out);
 function breakOne(){const l=secs.filter(s=>!s.gone&&!s.t),o=l.filter(s=>s.r===1),s=pick(o.length>2||o.length&&Math.random()<.8?o:l);if(!s)return false;s.t=1.5;s.o.material=M.crack;sfx('thud');return true}
-return{cars:G,get left(){return null},get done(){return done>1.6},cam:{dir:[0,1.15,1],at:[0,0,0],pts:[[-14.6,0,12.6],[14.6,0,12.6],[-14.6,1,-12.4],[14.6,1,-12.4]]},
+return{get note(){return round&&round<ROUNDS&&phase==='kjor'?round===ROUNDS-1?'Siste runde!':'Runde '+(round+1):''},cars:G,get left(){return null},get done(){return done>1.6},cam:{dir:[0,1.15,1],at:[0,0,0],pts:[[-14.6,0,12.6],[14.6,0,12.6],[-14.6,1,-12.4],[14.6,1,-12.4]]},
 step(dt){if(done)done+=dt;if(pt>0)pt-=dt;const go=pt<=0&&phase==='kjor'&&!done;
 if(go&&!io.practice){clock+=dt;if(clock>nextT){nextT=clock+(clock<14?1.25:.8);breakOne()}if(secs.every(s=>s.gone))core=Math.max(.16,core-dt*.1)}
 for(const s of secs){if(s.t>0&&(s.t-=dt)<=0){s.gone=true;sfx('crash');const a=(s.i+.5)/s.k*TAU,r=(s.a+s.b)/2;burst(Math.cos(a)*r,.6,-Math.sin(a)*r,22,['#ffffff','#9fdcff'],6)}if(s.gone&&s.y>-2.2)s.y-=dt*2.4}
@@ -61,7 +61,7 @@ const G=PL.map((p,k)=>{const c=hex(COL[p.i]),b=add(root,sph(1,22),new T.MeshStan
 function spawn(q,start){let x,z,best=-1;if(start){const a=(q.k+.5)/n*TAU+.5;x=Math.cos(a)*5.6;z=Math.sin(a)*5.6}else for(let i=0;i<14;i++){const a=rnd(TAU),r=rnd(R*.55),X=Math.cos(a)*r,Z=Math.sin(a)*r,d=Math.min(9,...G.filter(o=>o!==q&&!o.out).map(o=>hyp(o.x-X,o.z-Z)));if(d>best){best=d;x=X;z=Z}}Object.assign(q,{x,z,r:.95,y:start?0:3.2,vx:0,vz:0,vy:0,out:0,inv:start?0:1.5,by:null,byT:0,cd:.3,a:Math.atan2(-x,-z)})}
 for(const q of G)spawn(q,true);let left=io.practice?null:60,done=0,said=0;const ax=new T.Vector3(),dq=new T.Quaternion();
 const lead=()=>{const s=[...G].sort((a,b)=>b.pts-a.pts);return s[0].pts>1&&s[0].pts>s[1].pts?s[0]:null};
-return{balls:G,get left(){return left},get done(){return done>1.6},cam:{dir:[0,1,1],at:[0,.5,0],pts:[[-12.6,0,9.6],[12.6,0,9.6],[-12.6,3,-9.6],[12.6,3,-9.6]]},
+return{get note(){return said?'Ringen krymper!':''},balls:G,get left(){return left},get done(){return done>1.6},cam:{dir:[0,1,1],at:[0,.5,0],pts:[[-12.6,0,9.6],[12.6,0,9.6],[-12.6,3,-9.6],[12.6,3,-9.6]]},
 step(dt){const over=left!==null&&left<=0;if(left!==null&&!over)left=Math.max(0,left-dt);if(over){if(!done)sfx('end');done+=dt}if(left!==null&&left<25&&!over){R=Math.max(5.6,R-dt*.16);if(!said){said=1;sfx('go');kick(.25)}}
 const first=lead();for(const q of G){const taps=io.take(q.i),hum=io.human(q.i);q.cd-=dt;q.inv-=dt;q.byT-=dt;q.hit-=dt;
 if(q.out){q.out+=dt;q.vy-=22*dt;q.y=Math.max(-H-q.r*2-1,q.y+q.vy*dt);q.x+=q.vx*dt;q.z+=q.vz*dt;if(q.out>1.5&&!over)spawn(q);continue}

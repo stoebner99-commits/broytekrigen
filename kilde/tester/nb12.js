@@ -1,0 +1,27 @@
+// a whole evening with four simulated phones over WebRTC; argument: 3 (evening) or drop (losing and regaining a phone)
+const job=process.argv[2]||'3',OFF={3:0,drop:1,stick:2,tegn:3,bloff:4,resume:5,small:6,lag:7,ny:8}[job]+(process.argv[3]?10:0),PORT=8330+OFF,PP=9130+OFF;const {chromium}=require('playwright'),fs=require('fs'),http=require('http'),{PeerServer}=require('peer'),{PNG}=require('pngjs'),jsqr=require('jsqr');
+const root='/home/user/broytekrigen/nett/',T={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8'};
+http.createServer((q,s)=>{let f=root+q.url.split('?')[0].slice(1);if(f.endsWith('/'))f+='index.html';if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){s.writeHead(404);return s.end()}s.setHeader('content-type',T[f.split('.').pop()]||'text/plain');s.end(fs.readFileSync(f))}).listen(PORT,'127.0.0.1');PeerServer({host:'127.0.0.1',port:PP,path:'/'});
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-features=WebRtcHideLocalIpsWithMdns']});const errs=[];
+const mk=async(url,o)=>{const c=await b.newContext(o),p=await c.newPage();p.on('pageerror',e=>{errs.push(e.message);console.log('ERR',e.stack.slice(0,300))});await p.route(/googleapis|gstatic/,r=>r.abort());await p.addInitScript(PP=>{try{localStorage.setItem('broytGfx2','2:0:0')}catch(e){}window.BROYT_NET={peer:{host:'127.0.0.1',port:PP,path:'/',config:{iceServers:[]}}}},PP);await p.goto(url);return p};
+const h=await mk(`http://127.0.0.1:${PORT}/nissebrak/`,{viewport:{width:960,height:540}});await h.waitForFunction('window.NB&&!document.getElementById("scan").hidden',null,{timeout:30000});await h.waitForTimeout(500);await h.screenshot({path:'t_lobby'+job+'.png'});const g=PNG.sync.read(fs.readFileSync('t_lobby'+job+'.png')),url=jsqr(new Uint8ClampedArray(g.data),g.width,g.height)?.data;console.log('QR:',url);
+const N=['Mormor','Per'],po={viewport:{width:390,height:760},hasTouch:true,isMobile:true},ph=await Promise.all(N.map(async(n,i)=>{const p=await mk(url,po);if(!i)await p.screenshot({path:'t_join.png'});await p.fill('#nick',n);if(job==='lag'&&i<2)await p.fill('#nick2',['Morfar','Pia'][i]);await p.tap('#form .go');return p}));
+const wf=(f,t=60000)=>h.waitForFunction(f,null,{timeout:t}),pf=(p,re,t=20000)=>p.waitForFunction(r=>new RegExp(r).test(document.body.innerText),re,{timeout:t});await wf('NB.shell.pads.filter(Boolean).length===2');console.log('fire med');const pad=n=>h.evaluate(n=>NB.shell.pads.findIndex(p=>p&&p.name===n),n);if(job==='lag')N.splice(0,2,'Mormor og Morfar','Per og Pia');const seat=await Promise.all(N.map(pad));
+const w=t=>h.waitForTimeout(t),ok=(t,v)=>console.log(v?'OK  ':'FEIL',t);
+ok('to mobiler',await h.evaluate('NB.shell.pads.filter(Boolean).length')===2);
+// first tap on quit asks, second leaves
+await ph[1].tap('#quit');ok('Avslutt spør først',await ph[1].textContent('#quit')==='Sikker?'&&await ph[1].locator('#form').isHidden());await w(2700);ok('spørsmålet går bort',await ph[1].textContent('#quit')==='Avslutt');
+await h.click('#games');await w(900);const g2=PNG.sync.read(await h.screenshot({path:'n_meny.png'}));ok('QR i menyen leses',jsqr(new Uint8ClampedArray(g2.data),g2.width,g2.height)?.data===url);
+await ph[0].tap('#go');await wf('NB.S.st==="card"');ok('Start fra mobil mens menyen er oppe',await h.locator('#card').isVisible()&&await h.locator('#menu').isHidden()&&!await h.evaluate('NB.S.single'));
+// a new guest gets the long card, those who have met the game the short one
+const k0=await h.evaluate('NB.S.key'),a0=await h.evaluate('NB.S.auto');ok('langt kort første gang '+a0.toFixed(0),a0>15);
+await h.keyboard.press('Escape');ok('pause på kortet',await h.evaluate('NB.S.st')==='pause');const a1=await h.evaluate('NB.S.auto');await w(700);ok('kortet står stille i pause',await h.evaluate('NB.S.auto')===a1);await h.screenshot({path:'n_pause.png'});await h.keyboard.press('Escape');ok('tilbake til kortet',await h.locator('#card').isVisible());
+await h.evaluate('NB.shell.begin()');await h.evaluate(k=>{NB.S.single=k;NB.shell.openGame(k)},k0);ok('kort kort andre gang',await h.evaluate('NB.S.auto')<=12);
+// single replay when too few are left goes back instead of getting stuck
+await h.evaluate(()=>{NB.shell.lobby()});await h.click('#games');await h.click('[data-k=sumo]');await wf('NB.S.st==="card"');await h.evaluate('NB.shell.begin();NB.S.count=.05');await wf('NB.S.st==="play"');
+// all names on one spot
+await h.evaluate('NB.S.g.pos=()=>[0,2,0];0');await w(900);const r=await h.evaluate(()=>NB.S.tag.map(o=>{const b=o.e.getBoundingClientRect();return[b.top,b.bottom]}).sort((a,b)=>a[0]-b[0]));ok('navn dekker ikke hverandre',r.every((q,i)=>!i||q[0]>=r[i-1][1]-3));await h.screenshot({path:'n_navn.png'});
+await h.evaluate('NB.S.g.step=()=>{};Object.defineProperty(NB.S.g,"note",{value:"Ringen krymper!",configurable:true});0');await w(400);ok('beskjed midt i spillet',await h.textContent('#shout')==='Ringen krymper!');await h.screenshot({path:'n_rop.png'});
+await ph[1].tap('#quit');await ph[1].tap('#quit');await wf('NB.shell.pads.filter(Boolean).length===1');ok('to trykk forlater',await ph[1].locator('#form').isVisible());
+await ph[1].tap('#form .go');await wf('NB.shell.pads.filter(Boolean).length===2');ok('tilbake på samme plass',await h.evaluate(i=>NB.shell.pads[i]?.name,seat[1])==='Per');
+console.log('nye ting, JS-feil',errs.length);process.exit(0)})().catch(e=>{console.log('FEIL',e.message);process.exit(1)});
