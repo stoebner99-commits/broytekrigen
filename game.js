@@ -290,8 +290,11 @@ const roomReady=()=>roomReady.p||=(async()=>{if(NET)try{return await NET.host()}
 const me=()=>room?.peers().find(p=>p.sameTab);
 const clean=t=>String(t??'').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060-\u2069]/g,'').trim().slice(0,12);
 const NOROOM=NET?'Får ikke kontakt med koblingstjenesten. Sjekk nettet, gå tilbake og prøv igjen.':'Får ikke koblet til. Åpne spillet på claude.ai og logg inn, og prøv igjen.';
-function joinInfo(){if(!NET)return;const u=new URL('mobil.html#'+room.code,location.href).href,q=qrcode(0,'M');q.addData(u);q.make();const n=q.getModuleCount(),e=$('qr');let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+=`M${x} ${y}h1v1h-1z`;e.setAttribute('viewBox',`-4 -4 ${n+8} ${n+8}`);e.firstElementChild.setAttribute('d',d);e.style.visibility='';$('phaddr').hidden=false;$('phaddr').textContent=`Uten kamera: åpne ${u.split('#')[0].replace(/^https?:\/\//,'')} og skriv ${room.code}`}
-async function openPhones(){audio();show('phones');seatUI();if(role==='host')return;$('phmsg').textContent='Kobler til …';room=await roomReady();if(!room){$('phmsg').textContent=NOROOM;return}role='host';joinInfo();const fail=()=>{roomErr=true;pads.fill(null);seatUI()};room.onPeers(c=>hostPeers(c.peers),fail);hostSent='';tell(1e12);seatUI()}
+function joinInfo(){if(!NET)return;const u=new URL('mobil.html#'+room.code,location.href).href,q=qrcode(0,'M');q.addData(u);q.make();const n=q.getModuleCount();let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+=`M${x} ${y}h1v1h-1z`;for(const e of[$('qr'),$('qrm')]){e.setAttribute('viewBox',`-4 -4 ${n+8} ${n+8}`);e.firstElementChild.setAttribute('d',d)}$('qr').style.visibility='';$('scan').hidden=false;$('phaddr').hidden=false;$('phaddr').textContent=`Uten kamera: åpne ${u.split('#')[0].replace(/^https?:\/\//,'')} og skriv ${room.code}`}
+async function openPhones(){audio();show('phones');startHost()}
+let hosting=false;
+async function startHost(){seatUI();if(role==='host'||hosting)return;hosting=true;try{await host_()}finally{hosting=false}}
+async function host_(){$('phmsg').textContent='Kobler til …';room=await roomReady();if(!room){$('phmsg').textContent=NOROOM;return}role='host';joinInfo();const fail=()=>{roomErr=true;pads.fill(null);seatUI()};room.onPeers(c=>hostPeers(c.peers),fail);hostSent='';tell(1e12);seatUI()}
 function hostPeers(all){const mine=me()?.peer;if(!mine)return;let changed=false;const cand=all.filter(p=>p.kind==='viewer'&&p.presence.role==='pad'&&p.presence.host===mine),idOf=p=>String(p.presence.id||p.peer).slice(0,40);
 // a reloaded phone may be listed twice for a while: only its newest page counts
 for(const p of cand)newest[idOf(p)]=Math.max(newest[idOf(p)]||0,+p.presence.t||0);const live=cand.filter(p=>(+p.presence.t||0)>=newest[idOf(p)]);
@@ -360,7 +363,8 @@ if(raw<.3){frames++;if(raw>.027)slow++;if(frames>=120){if(slow>70){if(pr>1){pr=1
 if(S.state==='pause'){R.render(sc,cam);return}
 if(S.state==='count'){const b=Math.ceil(S.count-.6);S.count-=dt;const n=Math.ceil(S.count-.6);if(b!==S.last&&b>0){S.last=b;shout(String(b),.9);sfx('tick')}if(n<=0){S.state='play';S.last=false;shout('Kjør!',.8);sfx('go')}}
 acc=Math.min(acc+dt,.1);while(acc>=1/60){sim(1/60);acc-=1/60}draw(dt)}
-function boot(d){if(okCfg(d?.cfg))cfg={...cfg,...d.cfg};$('lvl').value=cfg.lvl;$('rounds').value=cfg.rounds;$('team').value=cfg.team?'1':'0';slots();muteUI();menu();if(NET);else if(location.hash==='#mobil')startPad();
+function boot(d){if(okCfg(d?.cfg))cfg={...cfg,...d.cfg};$('lvl').value=cfg.lvl;$('rounds').value=cfg.rounds;$('team').value=cfg.team?'1':'0';slots();muteUI();menu();// the code is on the start screen from the first moment; phones themselves never host
+if(NET){if(!touchy)startHost()}else if(location.hash==='#mobil')startPad();
 // a phone opened while a big screen is waiting goes straight to the controller
 else if(touchy)roomReady().then(rm=>{if(!rm)return;room=rm;rm.onPeers(c=>{if(role||S.state!=='menu'||$('menu').hidden)return;if(c.peers.some(p=>!p.sameTab&&p.presence.role==='host'))startPad()},()=>{})});requestAnimationFrame(t=>{prev=t;loop(t)})}
 window.brøyt={S,sim,cfg,count};

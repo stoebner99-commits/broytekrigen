@@ -5,11 +5,13 @@ window.BroytNet=(()=>{
 const PRE='broytekrigen-',ABC='ABCDEFGHJKLMNPRSTUVWXYZ',opt=()=>({...window.BROYT_PEER});
 const newCode=()=>Array.from({length:4},()=>ABC[Math.random()*ABC.length|0]).join('');
 const small=d=>d&&typeof d==='object'&&!Array.isArray(d)&&JSON.stringify(d).length<2000;
-function host(tries=5){return new Promise((ok,no)=>{const code=newCode(),peer=new Peer(PRE+code,opt()),pads=new Map(),subs=[];let mine={},up=false;
+// the same code every time on this computer, so a QR code stays valid between evenings
+const saved=()=>{try{const c=localStorage.getItem('broytKode');if(/^[A-Z]{4}$/.test(c))return c}catch(e){}return''};
+function host(tries=7){return new Promise((ok,no)=>{const code=(tries>2&&saved())||newCode(),peer=new Peer(PRE+code,opt()),pads=new Map(),subs=[];let mine={},up=false;
 const snap=()=>[{peer:peer.id,presence:mine,sameTab:true,kind:'viewer'},...[...pads].filter(([,p])=>p.on).map(([id,p])=>({peer:id,presence:p.data,sameTab:false,kind:'viewer'}))];
 const fire=()=>{const peers=snap();for(const f of subs)f({peers})};
 const timer=setTimeout(()=>{if(!up){peer.destroy();no(new Error('timeout'))}},15000);
-peer.on('open',()=>{if(up)return;up=true;clearTimeout(timer);
+peer.on('open',()=>{if(up)return;up=true;clearTimeout(timer);try{localStorage.setItem('broytKode',code)}catch(e){}
 // a locked phone goes quiet without closing: let a computer gnome take over until it speaks again
 setInterval(()=>{const now=Date.now();let ch=false;for(const p of pads.values()){if(p.on&&now-p.seen>4000){p.on=false;ch=true}if(p.c.open)p.c.send({hi:1})}if(ch)fire()},1000);
 ok({code,peers:snap,onPeers:f=>{subs.push(f);fire()},onConnection(){},presence:async patch=>{mine={...mine};for(const k in patch)if(patch[k]===null)delete mine[k];else mine[k]=patch[k];for(const p of pads.values())if(p.c.open)p.c.send(mine)}})});
@@ -19,7 +21,7 @@ c.on('data',d=>{if(!small(d))return;const p=pads.get(c.peer)||{on:false};p.c=c;p
 const bye=()=>{if(pads.get(c.peer)?.c===c){pads.delete(c.peer);fire()}};c.on('close',bye);c.on('error',bye)});
 // losing the introduction service does not cut phones that are already connected
 peer.on('disconnected',()=>{if(up)setTimeout(()=>{if(!peer.destroyed&&peer.disconnected)peer.reconnect()},1500)});
-peer.on('error',e=>{if(up)return;clearTimeout(timer);peer.destroy();if(e.type==='unavailable-id'&&tries)host(tries-1).then(ok,no);else no(e)});
+peer.on('error',e=>{if(up)return;clearTimeout(timer);peer.destroy();if(e.type==='unavailable-id'&&tries)setTimeout(()=>host(tries-1).then(ok,no),saved()?1500:0);else no(e)});
 addEventListener('pagehide',()=>peer.destroy())})}
 /* phone side: keeps trying until it has the screen again */
 function join(code,on){let peer,c,mine=null,heard=0,dead=false,wait=0;

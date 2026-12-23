@@ -72,6 +72,8 @@ select{min-height:44px;border:0;border-radius:12px;background:#6b1e36;padding:0 
 #help{align-items:center;justify-content:center;background:#1a0a16d0}#help .dock{max-width:760px;max-height:100%;overflow:auto;padding:22px}
 #help h2{font-size:32px}#help h3{margin:16px 0 6px;font-size:18px}#help p{margin:8px 0}#help dl{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px}#help dl{align-items:center}#help dt{color:#ffd45e;display:flex;align-items:center;gap:8px}#help dt canvas{position:static;inset:auto;display:block;width:34px;height:34px;flex:none}#help dd{margin:0}
 #hud #full2,#full{white-space:nowrap}
+#scan{position:absolute;top:max(14px,2vh);right:max(14px,3vw);width:clamp(130px,27vh,250px);background:#fff;color:#4a1024;border-radius:16px;padding:6px 6px 10px;text-align:center;box-shadow:0 8px 24px #0007}#qrm{display:block;width:100%}
+@media(max-width:720px){#scan{display:none}}
 #pause{align-items:center;justify-content:center;gap:16px;background:#1a0a16b0}
 @media(max-width:720px){.pop{font-size:16px}#slots{grid-template-columns:repeat(2,minmax(0,1fr))}.row .go{margin:0;width:100%}#bar div{font-size:13px;padding-top:10px}#mute,#hud #full2{display:none}}
 @media(max-height:620px){.slot{padding:8px;gap:5px}.dock{padding:10px}#menu .lead{margin:6px 0}#menu h1{font-size:40px}}
@@ -81,6 +83,7 @@ select{min-height:44px;border:0;border-radius:12px;background:#6b1e36;padding:0 
 <div id="top"><div id="time">60</div><div id="bar"></div><button id="mute" type="button">Lyd på</button><button id="full2" type="button">Fullskjerm</button><button id="pbtn" type="button">Pause</button></div></div>
 <main id="menu" class="screen">
 <div><h1>Brøytekrigen</h1><p class="lead">Nissen gasser alltid, du bare svinger. Fargelegg mest snø på 60 sekunder. Lukk en ring, så blir alt inni ditt!</p></div>
+<div id="scan" hidden><svg id="qrm" role="img" aria-label="QR-kode for å bli med fra mobilen" shape-rendering="crispEdges"><path/></svg><b>Skann og bli med!</b></div>
 <div class="dock"><div id="slots"></div>
 <div class="row"><label for="lvl">Datanisser <select id="lvl"><option value="0">Snille</option><option value="1" selected>Vanlige</option><option value="2">Tøffe</option></select></label>
 <label for="team">Spill <select id="team"><option value="0">Alle mot alle</option><option value="1">Lagspill</option></select></label>
@@ -103,6 +106,6 @@ select{min-height:44px;border:0;border-radius:12px;background:#6b1e36;padding:0 
 <div id="padmsg" role="status" hidden></div><div id="padhosts" class="row" style="justify-content:center;margin:0" hidden></div>
 <div id="padkeys" hidden><button type="button" id="padL" aria-label="Sving til venstre"><svg viewBox="0 0 10 10"><path d="M7 1v8L1.500 5z"/></svg></button><button type="button" id="padR" aria-label="Sving til høyre"><svg viewBox="0 0 10 10"><path d="M3 1v8l5.500-4z"/></svg></button></div>
 <button id="padswap" type="button" hidden>Bytt lag</button><button id="padgo" class="go" type="button" hidden>Kjør!</button></section>
-<script src="lib/three.min.js"></script><script src="lib/peerjs.min.js"></script><script src="lib/qrcode.js"></script><script src="nett.js?v=1467b6b1"></script>
-<script src="game.js?v=1467b6b1"></script>
+<script src="lib/three.min.js"></script><script src="lib/peerjs.min.js"></script><script src="lib/qrcode.js"></script><script src="nett.js?v=1309d5e9"></script>
+<script src="game.js?v=1309d5e9"></script>
 </body></html>
