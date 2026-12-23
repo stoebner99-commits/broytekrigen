@@ -286,15 +286,15 @@ let room=null,role='',hostT=0,hostSent='',roomErr=false;
 const swaps={};let moveN=0;
 const code=String(rnd(10,99)|0),seen={},newest={};
 const NET=window.BroytNet;
-const roomReady=()=>roomReady.p||=(async()=>{if(NET)try{return await NET.host()}catch(e){roomReady.p=null;return null}try{return await window.claude?.use?.('room')||null}catch(e){return null}})();
+const roomReady=()=>roomReady.p||=(async()=>{if(NET)return NET.host();try{return await window.claude?.use?.('room')||null}catch(e){return null}})();
 const me=()=>room?.peers().find(p=>p.sameTab);
 const clean=t=>String(t??'').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060-\u2069]/g,'').trim().slice(0,12);
-const NOROOM=NET?'Får ikke kontakt med koblingstjenesten. Sjekk nettet, gå tilbake og prøv igjen.':'Får ikke koblet til. Åpne spillet på claude.ai og logg inn, og prøv igjen.';
+const NOROOM='Får ikke koblet til. Åpne spillet på claude.ai og logg inn, og prøv igjen.';
 function joinInfo(){if(!NET)return;const u=new URL('mobil.html#'+room.code,location.href).href,q=qrcode(0,'M');q.addData(u);q.make();const n=q.getModuleCount();let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+=`M${x} ${y}h1v1h-1z`;for(const e of[$('qr'),$('qrm')]){e.setAttribute('viewBox',`-4 -4 ${n+8} ${n+8}`);e.firstElementChild.setAttribute('d',d)}$('qr').style.visibility='';$('scan').hidden=false;$('phaddr').hidden=false;$('phaddr').textContent=`Uten kamera: åpne ${u.split('#')[0].replace(/^https?:\/\//,'')} og skriv ${room.code}`}
 async function openPhones(){audio();show('phones');startHost()}
 let hosting=false;
 async function startHost(){seatUI();if(role==='host'||hosting)return;hosting=true;try{await host_()}finally{hosting=false}}
-async function host_(){$('phmsg').textContent='Kobler til …';room=await roomReady();if(!room){$('phmsg').textContent=NOROOM;return}role='host';joinInfo();const fail=()=>{roomErr=true;pads.fill(null);seatUI()};room.onPeers(c=>hostPeers(c.peers),fail);hostSent='';tell(1e12);seatUI()}
+async function host_(){$('phmsg').textContent='Kobler til …';const late=setTimeout(()=>{$('phmsg').textContent='Får ikke kontakt ennå, men prøver videre. På en jobb-PC er koblingen ofte sperret. Bruk en privat PC eller et nettbrett.'},12000);room=await roomReady();clearTimeout(late);if(!room){$('phmsg').textContent=NOROOM;return}role='host';joinInfo();const fail=()=>{roomErr=true;pads.fill(null);seatUI()};room.onPeers(c=>hostPeers(c.peers),fail);hostSent='';tell(1e12);seatUI()}
 function hostPeers(all){const mine=me()?.peer;if(!mine)return;let changed=false;const cand=all.filter(p=>p.kind==='viewer'&&p.presence.role==='pad'&&p.presence.host===mine),idOf=p=>String(p.presence.id||p.peer).slice(0,40);
 // a reloaded phone may be listed twice for a while: only its newest page counts
 for(const p of cand)newest[idOf(p)]=Math.max(newest[idOf(p)]||0,+p.presence.t||0);const live=cand.filter(p=>(+p.presence.t||0)>=newest[idOf(p)]);

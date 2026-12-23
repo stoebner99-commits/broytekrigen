@@ -26,7 +26,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd45e;outline-offse
 <div id="msg" role="status" hidden></div>
 <div id="keys" hidden><button type="button" id="L" aria-label="Sving til venstre"><svg viewBox="0 0 10 10"><path d="M7 1v8L1.500 5z"/></svg></button><button type="button" id="R" aria-label="Sving til høyre"><svg viewBox="0 0 10 10"><path d="M3 1v8l5.500-4z"/></svg></button></div>
 <button id="swap" type="button" hidden>Bytt lag</button><button id="go" class="go" type="button" hidden>Start spillet</button>
-<script src="lib/peerjs.min.js"></script><script src="nett.js?v=1309d5e9"></script>
+<script src="lib/peerjs.min.js"></script><script src="nett.js?v=363c9196"></script>
 <script>{
 const $=i=>document.getElementById(i),COL=['#e0312f','#159447','#2b6fe8','#e39a08'],LAG=['Ildlaget','Islaget','Islaget','Ildlaget'];
 const FX={ice:'Frosset!',stun:'Au!',dizzy:'Omvendt styring!',ring:'Ring! Alt inni er ditt',big:'Kjempeplog!',fast:'Reinsdyrfart!'};
@@ -44,7 +44,7 @@ function draw(){const P=screen_,seat=P&&Array.isArray(P.seats)?P.seats.indexOf(m
 $('form').hidden=!!net;$('msg').hidden=$('quit').hidden=!net;$('keys').hidden=!on;$('name').textContent=net&&me_.name||'Brøytekrigen';document.body.style.setProperty('--pc',on?COL[seat]:'#4a1024');
 $('swap').hidden=!on||P.st!=='menu'||P.team!==true;$('go').hidden=!on||!/^(menu|end|pause)$/.test(P.st)||(P.st==='end'&&!P.ok);
 if(!net)return;
-$('msg').textContent=state==='ukjent'?'Finner ikke skjermen. Sjekk koden, eller skann på nytt.':state==='borte'?'Mistet kontakten. Prøver igjen …':!P?'Kobler til …':!on?'Venter på ledig nisse …':P.st==='menu'?(P.team===true?'Du er på '+LAG[seat]+'!':'Du er med!'):P.st==='count'?'Gjør deg klar!':P.st==='pause'?'Pause':P.st==='end'?(fx==='win'?(P.team===true?'Dere vant!':'Du vant!'):'Bedre lykke neste gang'):FX[fx]||'Kjør!';
+$('msg').textContent=state==='ukjent'?'Finner ikke skjermen. Sjekk koden, eller skann på nytt.':state==='nett'?'Får ikke kontakt med nettet. Prøver igjen …':state==='borte'?'Mistet kontakten. Prøver igjen …':!P?'Kobler til …':!on?'Venter på ledig nisse …':P.st==='menu'?(P.team===true?'Du er på '+LAG[seat]+'!':'Du er med!'):P.st==='count'?'Gjør deg klar!':P.st==='pause'?'Pause':P.st==='end'?(fx==='win'?(P.team===true?'Dere vant!':'Du vant!'):'Bedre lykke neste gang'):FX[fx]||'Kjør!';
 if(on)$('go').textContent=P.st==='menu'?'Start spillet':P.st==='pause'?'Fortsett':P.last?'Spill igjen':'Neste runde';
 if(fx!==oldFx){oldFx=fx;if(fx)try{navigator.vibrate?.(fx==='win'?[80,60,80,60,200]:fx==='stun'?160:60)}catch(e){}}
 if(!on&&(l||r)){l=r=0;steer()}}

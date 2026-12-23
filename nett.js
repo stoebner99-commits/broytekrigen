@@ -1,35 +1,44 @@
-/* Connection for the open web edition: phones talk straight to the big screen over WebRTC.
-   PeerJS' free public service only introduces the two to each other. The object returned has the
-   same shape as the room the game already uses: peers(), onPeers(), presence(). */
+/* Connection for the open web edition: phones talk straight to the big screen (WebRTC). PeerJS' free service
+   only introduces them to each other. Both sides keep retrying. Every message carries the sender's whole state
+   and a number, so duplicates and lost messages do no harm. */
 window.BroytNet=(()=>{
-const PRE='broytekrigen-',ABC='ABCDEFGHJKLMNPRSTUVWXYZ',opt=()=>({...window.BROYT_PEER});
+const CFG={peer:{},...window.BROYT_NET};
+const PRE='broytekrigen-',ABC='ABCDEFGHJKLMNPRSTUVWXYZ',uid=()=>Math.random().toString(36).slice(2,12);
 const newCode=()=>Array.from({length:4},()=>ABC[Math.random()*ABC.length|0]).join('');
-const small=d=>d&&typeof d==='object'&&!Array.isArray(d)&&JSON.stringify(d).length<2000;
+const okMsg=d=>d&&typeof d==='object'&&!Array.isArray(d)&&JSON.stringify(d).length<2500;
+
 // the same code every time on this computer, so a QR code stays valid between evenings
-const saved=()=>{try{const c=localStorage.getItem('broytKode');if(/^[A-Z]{4}$/.test(c))return c}catch(e){}return''};
-function host(tries=7){return new Promise((ok,no)=>{const code=(tries>2&&saved())||newCode(),peer=new Peer(PRE+code,opt()),pads=new Map(),subs=[];let mine={},up=false;
-const snap=()=>[{peer:peer.id,presence:mine,sameTab:true,kind:'viewer'},...[...pads].filter(([,p])=>p.on).map(([id,p])=>({peer:id,presence:p.data,sameTab:false,kind:'viewer'}))];
+function myCode(){let c='';try{c=localStorage.getItem('broytKode')||''}catch(e){}if(!/^[A-Z]{4}$/.test(c)){c=newCode();try{localStorage.setItem('broytKode',c)}catch(e){}}return c}
+
+function host(){return new Promise(ok=>{const code=myCode(),me=uid(),pads=new Map(),subs=[],conns=new Set();let mine={},n=Date.now(),done=false;
+const snap=()=>[{peer:'host',presence:mine,sameTab:true,kind:'viewer'},...[...pads].filter(([,p])=>p.on).map(([id,p])=>({peer:id,presence:p.data,sameTab:false,kind:'viewer'}))];
 const fire=()=>{const peers=snap();for(const f of subs)f({peers})};
-const timer=setTimeout(()=>{if(!up){peer.destroy();no(new Error('timeout'))}},15000);
-peer.on('open',()=>{if(up)return;up=true;clearTimeout(timer);try{localStorage.setItem('broytKode',code)}catch(e){}
+const tellAll=()=>{const d={h:me,n:++n,d:mine};for(const c of conns)if(c.open)c.send(d);};
+const hear=m=>{if(!okMsg(m)||typeof m.p!=='string')return;if(m.h!==me){if(!m.h)tellAll();return}
+let p=pads.get(m.p);if(!p){if(pads.size>=20)for(const[k,q]of pads)if(!q.on)pads.delete(k);if(pads.size>=20)return;pads.set(m.p,p={on:false,n:0})}
+p.seen=Date.now();if(m.bye){if(p.on){p.on=false;fire()}return}if(!(m.n>p.n)||!okMsg(m.d))return;p.n=m.n;const j=JSON.stringify(m.d);if(p.on&&p.j===j)return;p.j=j;p.data={...m.d,role:'pad',host:'host'};p.on=true;fire()};
+const ready=()=>{if(done)return;done=true;
 // a locked phone goes quiet without closing: let a computer gnome take over until it speaks again
-setInterval(()=>{const now=Date.now();let ch=false;for(const p of pads.values()){if(p.on&&now-p.seen>4000){p.on=false;ch=true}if(p.c.open)p.c.send({hi:1})}if(ch)fire()},1000);
-ok({code,peers:snap,onPeers:f=>{subs.push(f);fire()},onConnection(){},presence:async patch=>{mine={...mine};for(const k in patch)if(patch[k]===null)delete mine[k];else mine[k]=patch[k];for(const p of pads.values())if(p.c.open)p.c.send(mine)}})});
-peer.on('connection',c=>{if(pads.size>=12)return c.close();
-c.on('open',()=>c.send(mine));
-c.on('data',d=>{if(!small(d))return;const p=pads.get(c.peer)||{on:false};p.c=c;p.seen=Date.now();const was=p.on;if(!d.hi){p.data={...d,role:'pad',host:peer.id};p.on=true}else if(p.data)p.on=true;pads.set(c.peer,p);if(!d.hi||was!==p.on)fire()});
-const bye=()=>{if(pads.get(c.peer)?.c===c){pads.delete(c.peer);fire()}};c.on('close',bye);c.on('error',bye)});
+setInterval(()=>{const now=Date.now();let ch=false;for(const p of pads.values())if(p.on&&now-p.seen>4000){p.on=false;ch=true}tellAll();if(ch)fire()},1000);
+ok({code,peers:snap,onPeers:f=>{subs.push(f);fire()},onConnection(){},presence:async patch=>{mine={...mine};for(const k in patch)if(patch[k]===null)delete mine[k];else mine[k]=patch[k];tellAll()}})};
+let peer;const direct=()=>{let old=false;const again=()=>{if(old)return;old=true;P.destroy();setTimeout(direct,3000)},P=peer=new Peer(PRE+code,{...CFG.peer});
+P.on('open',ready);P.on('connection',c=>{if(conns.size>=20)return c.close();c.on('open',()=>{conns.add(c);tellAll()});c.on('data',m=>hear(m));const x=()=>conns.delete(c);c.on('close',x);c.on('error',x)});
 // losing the introduction service does not cut phones that are already connected
-peer.on('disconnected',()=>{if(up)setTimeout(()=>{if(!peer.destroyed&&peer.disconnected)peer.reconnect()},1500)});
-peer.on('error',e=>{if(up)return;clearTimeout(timer);peer.destroy();if(e.type==='unavailable-id'&&tries)setTimeout(()=>host(tries-1).then(ok,no),saved()?1500:0);else no(e)});
-addEventListener('pagehide',()=>peer.destroy())})}
-/* phone side: keeps trying until it has the screen again */
-function join(code,on){let peer,c,mine=null,heard=0,dead=false,wait=0;
-const again=ms=>{clearTimeout(wait);if(!dead)wait=setTimeout(start,ms)};
-const start=()=>{if(dead)return;peer?.destroy();on.state('kobler');heard=Date.now();const P=peer=new Peer(opt());
-P.on('open',()=>{const C=c=P.connect(PRE+code,{reliable:true});C.on('open',()=>{heard=Date.now();if(mine)C.send(mine)});
-C.on('data',d=>{if(C!==c||!d||typeof d!=='object')return;heard=Date.now();if(!d.hi)on.data(d,P.id)});C.on('close',()=>{if(C===c)on.state('borte'),again(1200)})});
-P.on('error',e=>{if(P!==peer)return;on.state(e.type==='peer-unavailable'?'ukjent':'borte');again(2500)})};
-const beat=setInterval(()=>{if(c?.open)c.send({hi:1});if(Date.now()-heard>7000)start()},1000);
-start();return{send(d){mine=d;if(c?.open)c.send(d)},leave(){dead=true;clearTimeout(wait);clearInterval(beat);peer?.destroy()}}}
+P.on('disconnected',()=>{setTimeout(()=>{if(!old&&!P.destroyed&&P.disconnected)try{P.reconnect()}catch(e){}},2000)});
+P.on('error',()=>{if(!conns.size)again()})};
+try{direct()}catch(e){}
+addEventListener('pagehide',()=>{peer?.destroy()})})}
+
+/* phone side: keeps trying until it has the screen, and again if it loses it */
+function join(code,on){const me=uid();let mine=null,n=0,h='',hn=0,heard=0,peer,c=null,met=false,cSeen=0,dead=false,born=Date.now(),said='';
+const say=s=>{if(s!==said){said=s;on.state(s)}};
+const out=m=>{if(c?.open)c.send(m)};
+const push=()=>out({p:me,h,n:++n,d:h?mine:undefined});
+const hear=(m,rtc)=>{if(dead||!okMsg(m)||typeof m.h!=='string'||!okMsg(m.d))return;const now=Date.now();if(rtc)cSeen=now;if(h!==m.h){if(h&&now-heard<4000)return;h=m.h;hn=0;heard=now;hn=m.n;said='';on.data(m.d,me);push();return}heard=now;if(m.n<=hn)return;hn=m.n;said='';on.data(m.d,me)};
+const direct=()=>{if(dead)return;let old=false;const again=ms=>{if(old)return;old=true;P.destroy();if(!dead)setTimeout(direct,ms)},P=peer=new Peer({...CFG.peer});
+P.on('open',()=>{met=true;const C=P.connect(PRE+code,{reliable:true}),t=setTimeout(()=>{if(!C.open)again(500)},9000);C.on('open',()=>{clearTimeout(t);c=C;cSeen=Date.now();push()});C.on('data',m=>hear(m,true));C.on('close',()=>{clearTimeout(t);if(c===C)c=null;again(1500)})});
+P.on('error',()=>{if(!c?.open)again(3000)})};
+try{direct()}catch(e){}
+const beat=setInterval(()=>{const now=Date.now();push();if(h&&now-heard>5000)say('borte');else if(!h&&now-born>9000)say(met?'ukjent':'nett');if(c&&now-cSeen>8000){c.close();c=null}},1000);
+on.state('kobler');return{send(d){mine=d;push()},leave(){out({p:me,h,bye:1});dead=true;clearInterval(beat);setTimeout(()=>{peer?.destroy()},300)}}}
 return{host,join}})();
